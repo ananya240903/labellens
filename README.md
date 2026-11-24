@@ -52,6 +52,14 @@ python -m venv .venv
 # M2: baselines on clean / noised / India test sets (writes results/baselines.json)
 # b0 majority, b1 word TF-IDF, b1c character TF-IDF, b2 OFF rules on raw text
 .\.venv\Scripts\python.exe -m labellens.eval.run_eval --models b0 b1 b1c b2
+
+# M3: main model. Needs a CUDA build of PyTorch first:
+.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+.\.venv\Scripts\python.exe -m pip install -e ".[train]"
+.\.venv\Scripts\python.exe -m labellens.models.encoder --run aug --limit 200   # smoke test
+.\.venv\Scripts\python.exe -m labellens.models.encoder --run aug               # ~2.2 h on an RTX 3050 (4 GB)
+# other runs: noaug, nova_only, xlmr (see configs/train_deberta.yaml)
+.\.venv\Scripts\python.exe -m labellens.models.export_onnx --checkpoint models/encoder_aug
 ```
 
 Every script accepts `--limit N` for a quick smoke run; smoke outputs go to

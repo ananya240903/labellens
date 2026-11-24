@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "written_at": "2026-11-24T08:01:55+00:00",
+    "git_commit": "f0649fd3b7809d08f32da58d9021cde3cb9f3f21",
+    "config": null
+  },
+  "checkpoint": "D:\\ai_resume_project\\models\\encoder_aug",
+  "onnx_mb": 565.7,
+  "tolerance": 0.001,
+  "parity": {
+    "nova": {
+      "max_abs_diff": 3.0994415283203125e-06,
+      "same_predictions": true
+    },
+    "nutriscore": {
+      "max_abs_diff": 1.5497207641601562e-06,
+      "same_predictions": true
+    }
+  },
+  "passed": true
+}
