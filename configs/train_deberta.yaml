@@ -27,6 +27,7 @@ defaults:
   class_weight_power: 0.5  # loss weight = (1 / class frequency) ^ power; 0 = unweighted
   eval_batch_size: 32
   log_every: 200           # steps between progress lines
+  save_every_steps: 2000   # save full training state this often (about every 5 minutes) for --resume
 
 runs:
   # (a) clean training text only

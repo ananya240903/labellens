@@ -286,13 +286,21 @@ def validate(model, tokenizer, df, cfg: dict, device) -> dict:
     return scores
 
 
-def train_one_epoch(model, loader, optimizer, scheduler, scaler, loss_fns, cfg, device, epoch, log) -> float:
+def train_one_epoch(model, loader, optimizer, scheduler, scaler, loss_fns, cfg, device, epoch, log,
+                    start_step: int = 0, running: float = 0.0, on_step=None) -> float:
+    """One pass over `loader`. Returns the mean training loss.
+
+    start_step / running: when resuming mid-epoch, `loader` holds only the
+    batches not yet seen; these carry on the step count and the loss sum.
+    on_step(step, running): called after every step (used to save resume state).
+    """
     model.train()
     use_amp = cfg["amp"] and device.type == "cuda"
     accum = cfg["grad_accum"]
-    running, start = 0.0, time.time()
+    start = time.time()
+    total = start_step + len(loader)
     optimizer.zero_grad(set_to_none=True)
-    for step, (input_ids, attention_mask, labels) in enumerate(loader, start=1):
+    for step, (input_ids, attention_mask, labels) in enumerate(loader, start=start_step + 1):
         input_ids, attention_mask = input_ids.to(device), attention_mask.to(device)
         with torch.autocast(device_type=device.type, enabled=use_amp):
             logits = model(input_ids, attention_mask)
@@ -301,7 +309,7 @@ def train_one_epoch(model, loader, optimizer, scheduler, scaler, loss_fns, cfg, 
         if not torch.isfinite(loss):
             raise FloatingPointError(f"non-finite loss at epoch {epoch} step {step}; try amp: false")
         scaler.scale(loss / accum).backward()
-        if step % accum == 0 or step == len(loader):
+        if step % accum == 0 or step == total:
             scaler.unscale_(optimizer)  # so clipping sees the true gradient size
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["max_grad_norm"])
             scaler.step(optimizer)
@@ -309,12 +317,14 @@ def train_one_epoch(model, loader, optimizer, scheduler, scaler, loss_fns, cfg, 
             optimizer.zero_grad(set_to_none=True)
             scheduler.step()
         running += loss.item()
-        if step % cfg["log_every"] == 0 or step == len(loader):
+        if step % cfg["log_every"] == 0 or step == total:
             mem = torch.cuda.max_memory_allocated() / 2**20 if device.type == "cuda" else 0
-            rate = step / (time.time() - start)
-            log(f"epoch {epoch} step {step}/{len(loader)} loss {running / step:.4f} "
+            rate = (step - start_step) / (time.time() - start)
+            log(f"epoch {epoch} step {step}/{total} loss {running / step:.4f} "
                 f"{rate:.1f} it/s peak GPU {mem:.0f} MiB")
-    return running / max(len(loader), 1)
+        if on_step is not None:
+            on_step(step, running)
+    return running / max(total, 1)
 
 
 def resolve_run_config(run: str, config_file: str = "train_deberta.yaml") -> dict:
@@ -324,8 +334,15 @@ def resolve_run_config(run: str, config_file: str = "train_deberta.yaml") -> dic
     return {**raw["defaults"], **(raw["runs"][run] or {}), "run": run}
 
 
-def train(run: str, limit: int | None = None, out_root: Path | None = None, epochs: int | None = None) -> dict:
-    """Train one configured run, evaluate it, and write results/encoder_<run>.json."""
+def train(run: str, limit: int | None = None, out_root: Path | None = None, epochs: int | None = None,
+          resume: bool = False, save_every_steps: int | None = None) -> dict:
+    """Train one configured run, evaluate it, and write results/encoder_<run>.json.
+
+    The full training state is saved to <out_dir>/resume.pt every
+    `save_every_steps` steps and after every epoch. If the process dies (laptop
+    sleeps, power cut), `resume=True` continues from the last save instead of
+    starting again.
+    """
     # Imported here: run_eval imports this module's siblings, and this keeps
     # `import labellens.models.encoder` light for the API.
     from labellens.eval.run_eval import evaluate, load_eval_sets, load_split, robustness_summary
@@ -333,6 +350,8 @@ def train(run: str, limit: int | None = None, out_root: Path | None = None, epoc
     cfg = resolve_run_config(run)
     if epochs:
         cfg["epochs"] = epochs
+    if save_every_steps:
+        cfg["save_every_steps"] = save_every_steps
     data_cfg = load_config("data.yaml")
     set_seed(cfg["seed"])
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -378,20 +397,74 @@ def train(run: str, limit: int | None = None, out_root: Path | None = None, epoc
     log(f"token lengths: median {int(np.median(lengths))}, 95th pct {int(np.percentile(lengths, 95))}, "
         f"at max_length {float(np.mean(lengths >= cfg['max_length'])):.3f}")
 
-    history, best, started = [], -1.0, time.time()
-    epoch = 1
-    scheduler = None
+    def make_scheduler(epochs_left: int):
+        # The learning-rate schedule is sized from the epoch-1 batch count
+        # (later epochs differ by a few batches; that does not matter).
+        first = TokenBudgetBatchSampler(lengths, cfg["batch_size"], cfg["max_tokens_per_batch"], cfg["seed"])
+        total_steps = epochs_left * (len(first) // cfg["grad_accum"] + 1)
+        return get_linear_schedule_with_warmup(optimizer, int(cfg["warmup_ratio"] * total_steps), total_steps)
+
+    history, best = [], -1.0
+    epoch, start_step, running = 1, 0, 0.0
+    elapsed_before, resumed_from = 0.0, []
+    scheduler = make_scheduler(cfg["epochs"])
+    resume_path = out_dir / "resume.pt"
+
+    if resume and resume_path.exists():
+        state = torch.load(resume_path, map_location="cpu", weights_only=False)
+        # Batch settings may have been changed by an out-of-memory retry.
+        for key in ("batch_size", "max_tokens_per_batch", "grad_accum"):
+            cfg[key] = state["batch_cfg"][key]
+        scheduler = make_scheduler(state["scheduler_epochs"])
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        scheduler.load_state_dict(state["scheduler"])
+        scaler.load_state_dict(state["scaler"])
+        dataset.rng.setstate(state["augment_rng"])
+        history, best = state["history"], state["best"]
+        epoch, start_step, running = state["epoch"], state["step"], state["running"]
+        elapsed_before, resumed_from = state["elapsed"], state["resumed_from"] + [{"epoch": epoch, "step": start_step}]
+        log(f"RESUMED from {resume_path}: epoch {epoch}, step {start_step}")
+    elif resume:
+        log("--resume given but no resume.pt found; starting from scratch")
+
+    started = time.time()
+    scheduler_epochs = cfg["epochs"]
+
+    def save_state(at_epoch: int, at_step: int, running_loss: float) -> None:
+        """Everything needed to continue exactly where we are. Written to a temp
+        file first so a crash mid-write cannot corrupt the previous save."""
+        tmp = out_dir / "resume.tmp"
+        torch.save({
+            "model": model.state_dict(), "optimizer": optimizer.state_dict(),
+            "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(),
+            "augment_rng": dataset.rng.getstate(),
+            "epoch": at_epoch, "step": at_step, "running": running_loss,
+            "history": history, "best": best,
+            "elapsed": elapsed_before + time.time() - started,
+            "resumed_from": resumed_from,
+            "scheduler_epochs": scheduler_epochs,
+            "batch_cfg": {k: cfg[k] for k in ("batch_size", "max_tokens_per_batch", "grad_accum")},
+        }, tmp)
+        tmp.replace(resume_path)
+
     while epoch <= cfg["epochs"]:
         sampler = TokenBudgetBatchSampler(lengths, cfg["batch_size"], cfg["max_tokens_per_batch"], cfg["seed"])
         sampler.set_epoch(epoch)
+        # The batch order for an epoch is fixed by the seed, so after a resume
+        # we can drop exactly the batches that were already trained on.
+        sampler.batches = sampler.batches[start_step:]
         loader = DataLoader(dataset, batch_sampler=sampler, collate_fn=make_collate(tokenizer, cfg["max_length"]))
-        if scheduler is None:
-            total_steps = (cfg["epochs"] - epoch + 1) * (len(loader) // cfg["grad_accum"] + 1)
-            scheduler = get_linear_schedule_with_warmup(
-                optimizer, int(cfg["warmup_ratio"] * total_steps), total_steps
-            )
+
+        def on_step(step: int, running_loss: float, _epoch: int = epoch) -> None:
+            # Only at a step where the optimiser has just stepped (no half-
+            # accumulated gradients to lose).
+            if step % cfg["save_every_steps"] == 0 and step % cfg["grad_accum"] == 0:
+                save_state(_epoch, step, running_loss)
+
         try:
-            loss = train_one_epoch(model, loader, optimizer, scheduler, scaler, loss_fns, cfg, device, epoch, log)
+            loss = train_one_epoch(model, loader, optimizer, scheduler, scaler, loss_fns, cfg, device, epoch, log,
+                                   start_step=start_step, running=running, on_step=on_step)
         except torch.cuda.OutOfMemoryError:
             # Out of GPU memory: halve the batch, double accumulation (same
             # effective batch size) and redo this epoch.
@@ -401,7 +474,9 @@ def train(run: str, limit: int | None = None, out_root: Path | None = None, epoc
             cfg["batch_size"] //= 2
             cfg["max_tokens_per_batch"] //= 2
             cfg["grad_accum"] *= 2
-            scheduler = None
+            scheduler_epochs = cfg["epochs"] - epoch + 1
+            scheduler = make_scheduler(scheduler_epochs)
+            start_step, running = 0, 0.0
             log(f"OUT OF MEMORY -> batch_size={cfg['batch_size']} grad_accum={cfg['grad_accum']}; redoing epoch {epoch}")
             continue
 
@@ -414,7 +489,10 @@ def train(run: str, limit: int | None = None, out_root: Path | None = None, epoc
             save_checkpoint(model, tokenizer, cfg, out_dir)
             log(f"saved best checkpoint to {out_dir}")
         epoch += 1
-    train_seconds = time.time() - started
+        start_step, running = 0, 0.0
+        save_state(epoch, 0, 0.0)  # a resume now starts at the next epoch
+    train_seconds = elapsed_before + time.time() - started
+    resume_path.unlink(missing_ok=True)  # finished: the 1.7 GB resume file is no longer needed
 
     # Final evaluation with the best checkpoint, on the same three test
     # conditions as the baselines.
@@ -427,6 +505,8 @@ def train(run: str, limit: int | None = None, out_root: Path | None = None, epoc
         "name": predictor.name,
         "train_rows": int(len(train_df)),
         "train_seconds": round(train_seconds, 1),
+        # Points where an interrupted run was continued (empty = ran straight through).
+        "resumed_from": resumed_from,
         "device": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu",
         "peak_gpu_mib": max((h["peak_gpu_mib"] for h in history), default=0),
         "parameters": sum(p.numel() for p in model.parameters()),
@@ -451,8 +531,11 @@ def main() -> None:
     parser.add_argument("--run", required=True, help="a key under `runs` in configs/train_deberta.yaml")
     parser.add_argument("--limit", type=int, default=None, help="rows per split, for a smoke test")
     parser.add_argument("--epochs", type=int, default=None, help="override the configured epochs")
+    parser.add_argument("--resume", action="store_true",
+                        help="continue an interrupted run from its last saved state")
+    parser.add_argument("--save-every", type=int, default=None, help="override save_every_steps")
     args = parser.parse_args()
-    train(args.run, args.limit, epochs=args.epochs)
+    train(args.run, args.limit, epochs=args.epochs, resume=args.resume, save_every_steps=args.save_every)
 
 
 if __name__ == "__main__":
