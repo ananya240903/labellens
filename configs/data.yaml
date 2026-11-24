@@ -1,0 +1,43 @@
+# Data source and filter settings shared by schema.py, fetch.py, clean.py, split.py.
+source:
+  # Queried remotely with DuckDB; never downloaded whole (6.4 GB).
+  parquet_url: "hf://datasets/openfoodfacts/product-database/food.parquet"
+
+filters:
+  valid_nutriscore: ["a", "b", "c", "d", "e"]
+  valid_nova: [1, 2, 3, 4]
+  min_ingredients: 3
+  india_tag: "en:india"
+  # Drop a row when language-ID says "not English" with at least this probability.
+  # 0.5 was chosen by reading samples: rows above it are mostly foreign; lower
+  # values start dropping short English lists.
+  min_foreign_language_prob: 0.5
+
+split:
+  seed: 42
+  train: 0.8
+  val: 0.1
+  test: 0.1
+  max_rows: 300000   # stratified subsample above this size
+
+paths:
+  cache: "data/raw/off_columns.parquet"   # needed columns only, all rows
+  raw: "data/raw/off_filtered.parquet"
+  clean: "data/processed/clean.parquet"
+  splits_dir: "data/processed/splits"
+
+# OFF taxonomy files used by the rule baseline (B2). Pinned to one commit of
+# openfoodfacts-server so the rules cannot change under us.
+taxonomy:
+  commit: "231f498a5f5102320165cfc2839b16a4ee2273b8"
+  base_url: "https://raw.githubusercontent.com/openfoodfacts/openfoodfacts-server"
+  dir: "data/taxonomies"
+  files:
+    ingredients.txt: "taxonomies/food/ingredients.txt"
+    additives.txt: "taxonomies/additives.txt"
+    additives_classes.txt: "taxonomies/additives_classes.txt"
+    Config_off.pm: "lib/ProductOpener/Config_off.pm"
+
+eval:
+  noise_seed: 123        # fixes the noised test set, so every model sees the same strings
+  models_dir: "models"

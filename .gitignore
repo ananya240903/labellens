@@ -1,0 +1,25 @@
+# Data, models and photos never go in git (HANDOFF ground rule 4).
+# The leading slash anchors these to the repo root, so the source packages
+# src/labellens/data/ and src/labellens/models/ are NOT ignored.
+/data/
+/models/
+/photos/*
+!photos/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Tooling
+.ipynb_checkpoints/
+.vscode/
+.env
+*.log
+
+# Smoke-run outputs are not results
+results/*_smoke.json

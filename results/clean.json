@@ -1,0 +1,88 @@
+{
+  "_meta": {
+    "written_at": "2026-11-23T03:22:21+00:00",
+    "git_commit": "uncommitted",
+    "config": {
+      "source": {
+        "parquet_url": "hf://datasets/openfoodfacts/product-database/food.parquet"
+      },
+      "filters": {
+        "valid_nutriscore": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "valid_nova": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "min_ingredients": 3,
+        "india_tag": "en:india",
+        "min_foreign_language_prob": 0.5
+      },
+      "split": {
+        "seed": 42,
+        "train": 0.8,
+        "val": 0.1,
+        "test": 0.1,
+        "max_rows": 300000
+      },
+      "paths": {
+        "cache": "data/raw/off_columns.parquet",
+        "raw": "data/raw/off_filtered.parquet",
+        "clean": "data/processed/clean.parquet",
+        "splits_dir": "data/processed/splits"
+      },
+      "taxonomy": {
+        "commit": "231f498a5f5102320165cfc2839b16a4ee2273b8",
+        "base_url": "https://raw.githubusercontent.com/openfoodfacts/openfoodfacts-server",
+        "dir": "data/taxonomies",
+        "files": {
+          "ingredients.txt": "taxonomies/food/ingredients.txt",
+          "additives.txt": "taxonomies/additives.txt",
+          "additives_classes.txt": "taxonomies/additives_classes.txt",
+          "Config_off.pm": "lib/ProductOpener/Config_off.pm"
+        }
+      },
+      "eval": {
+        "noise_seed": 123,
+        "models_dir": "models"
+      }
+    }
+  },
+  "limit": null,
+  "input": "D:\\ai_resume_project\\data\\raw\\off_filtered.parquet",
+  "steps": {
+    "input": 434702,
+    "has_english_text": 434702,
+    "mostly_latin_script": 431733,
+    "english_by_language_id": 406884,
+    "at_least_3_ingredients": 346086,
+    "unique_codes": 346086,
+    "after_near_duplicate_removal": 278651
+  },
+  "language_filter": {
+    "labelled_non_english_but_kept": 26603,
+    "dropped_by_language": {
+      "fr": 5304,
+      "es": 4709,
+      "de": 4305,
+      "nl": 2139,
+      "ro": 1930,
+      "it": 1873,
+      "no": 1340,
+      "pt": 616,
+      "pl": 586,
+      "fi": 521
+    }
+  },
+  "duplicate_label_conflicts": {
+    "duplicate_groups": 27942,
+    "groups_with_conflicting_nova": 369,
+    "groups_with_conflicting_nutriscore": 5803
+  }
+}

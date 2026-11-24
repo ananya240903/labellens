@@ -1,0 +1,51 @@
+# Training settings for the main model (M1 in ARCHITECTURE.md).
+# `defaults` apply to every run; each entry under `runs` overrides some of them.
+#
+#   python -m labellens.models.encoder --run aug            (full training)
+#   python -m labellens.models.encoder --run aug --limit 200  (smoke test)
+
+defaults:
+  model: "microsoft/deberta-v3-small"
+  max_length: 256          # ingredient lists are short; longer ones are truncated
+  batch_size: 16           # most items per batch
+  # Cap on  items x longest item  per batch. Measured on the RTX 3050 (4 GB):
+  # 16 x 128 = 2048 tokens fits; 16 x 256 spills into slow shared memory.
+  # Long labels therefore go in smaller batches (see TokenBudgetBatchSampler).
+  max_tokens_per_batch: 2048
+  augment_length_margin: 1.15   # noised text tokenises longer; leave headroom
+  freeze_embeddings: false
+  grad_accum: 1            # optimiser step every N batches
+  epochs: 3
+  lr: 3.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.06       # linear warm-up, then linear decay to 0
+  max_grad_norm: 1.0
+  amp: true                # mixed precision (fp16) on GPU: about half the memory
+  seed: 42
+  tasks: ["nova", "nutriscore"]
+  augment_prob: 0.0        # share of training strings given OCR noise each time they are seen
+  class_weight_power: 0.5  # loss weight = (1 / class frequency) ^ power; 0 = unweighted
+  eval_batch_size: 32
+  log_every: 200           # steps between progress lines
+
+runs:
+  # (a) clean training text only
+  noaug: {}
+  # (b) the main model: half of the training strings are OCR-noised
+  aug:
+    augment_prob: 0.5
+  # (c) multilingual backbone, for mixed-language labels. Bigger model, so a
+  #     smaller batch with gradient accumulation keeps the effective batch at 16.
+  #     Its 192M-parameter embedding table is frozen: training it does not fit
+  #     in 4 GB (set freeze_embeddings: false on Colab for the unfrozen version).
+  xlmr:
+    model: "xlm-roberta-base"
+    batch_size: 8
+    max_tokens_per_batch: 1024
+    grad_accum: 2
+    freeze_embeddings: true
+    augment_prob: 0.5
+  # (d) single task: does sharing the encoder with Nutri-Score help or hurt NOVA?
+  nova_only:
+    tasks: ["nova"]
+    augment_prob: 0.5

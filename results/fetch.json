@@ -1,0 +1,62 @@
+{
+  "_meta": {
+    "written_at": "2026-11-22T19:45:27+00:00",
+    "git_commit": "uncommitted",
+    "config": {
+      "source": {
+        "parquet_url": "hf://datasets/openfoodfacts/product-database/food.parquet"
+      },
+      "filters": {
+        "valid_nutriscore": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "valid_nova": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "min_ingredients": 3,
+        "india_tag": "en:india"
+      },
+      "split": {
+        "seed": 42,
+        "train": 0.8,
+        "val": 0.1,
+        "test": 0.1,
+        "max_rows": 300000
+      },
+      "paths": {
+        "cache": "data/raw/off_columns.parquet",
+        "raw": "data/raw/off_filtered.parquet",
+        "clean": "data/processed/clean.parquet",
+        "splits_dir": "data/processed/splits"
+      }
+    }
+  },
+  "limit": null,
+  "columns_read": [
+    "code",
+    "lang",
+    "ingredients_text",
+    "product_name",
+    "nova_group",
+    "nutriscore_grade",
+    "additives_tags",
+    "countries_tags",
+    "brands",
+    "brands_tags",
+    "categories_tags",
+    "labels_tags"
+  ],
+  "source_rows": 4805221,
+  "rows_kept": 434702,
+  "india_rows_kept": 4212,
+  "cache_mb": 323.3,
+  "filtered_mb": 70.0,
+  "cache_download_seconds": 2633.4
+}

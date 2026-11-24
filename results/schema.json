@@ -1,0 +1,270 @@
+{
+  "_meta": {
+    "written_at": "2026-11-22T19:46:47+00:00",
+    "git_commit": "uncommitted",
+    "config": {
+      "source": {
+        "parquet_url": "hf://datasets/openfoodfacts/product-database/food.parquet"
+      },
+      "filters": {
+        "valid_nutriscore": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "valid_nova": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "min_ingredients": 3,
+        "india_tag": "en:india"
+      },
+      "split": {
+        "seed": 42,
+        "train": 0.8,
+        "val": 0.1,
+        "test": 0.1,
+        "max_rows": 300000
+      },
+      "paths": {
+        "cache": "data/raw/off_columns.parquet",
+        "raw": "data/raw/off_filtered.parquet",
+        "clean": "data/processed/clean.parquet",
+        "splits_dir": "data/processed/splits"
+      }
+    }
+  },
+  "source": "hf://datasets/openfoodfacts/product-database/food.parquet",
+  "rows_counted_from": "D:/ai_resume_project/data/raw/off_columns.parquet",
+  "limit": null,
+  "n_columns": 111,
+  "columns": {
+    "additives_n": "INTEGER",
+    "additives_tags": "VARCHAR[]",
+    "allergens_tags": "VARCHAR[]",
+    "brands_tags": "VARCHAR[]",
+    "brands": "VARCHAR",
+    "categories": "VARCHAR",
+    "categories_tags": "VARCHAR[]",
+    "categories_properties": "STRUCT(ciqual_food_code INTEGER, agribalyse_food_code INTEGER, agribalyse_proxy_food_code INTEGER)",
+    "checkers_tags": "VARCHAR[]",
+    "ciqual_food_name_tags": "VARCHAR[]",
+    "cities_tags": "VARCHAR[]",
+    "code": "VARCHAR",
+    "compared_to_category": "VARCHAR",
+    "complete": "INTEGER",
+    "completeness": "FLOAT",
+    "correctors_tags": "VARCHAR[]",
+    "countries_tags": "VARCHAR[]",
+    "created_t": "BIGINT",
+    "creator": "VARCHAR",
+    "data_quality_errors_tags": "VARCHAR[]",
+    "data_quality_info_tags": "VARCHAR[]",
+    "data_quality_warnings_tags": "VARCHAR[]",
+    "data_sources_tags": "VARCHAR[]",
+    "environmental_score_data": "VARCHAR",
+    "environmental_score_grade": "VARCHAR",
+    "environmental_score_score": "INTEGER",
+    "environmental_score_tags": "VARCHAR[]",
+    "editors": "VARCHAR[]",
+    "emb_codes_tags": "VARCHAR[]",
+    "emb_codes": "VARCHAR",
+    "entry_dates_tags": "VARCHAR[]",
+    "food_groups_tags": "VARCHAR[]",
+    "generic_name": "STRUCT(lang VARCHAR, \"text\" VARCHAR)[]",
+    "images": "STRUCT(\"key\" VARCHAR, imgid INTEGER, rev INTEGER, sizes STRUCT(\"100\" STRUCT(h INTEGER, w INTEGER), \"200\" STRUCT(h INTEGER, w INTEGER), \"400\" STRUCT(h INTEGER, w INTEGER), \"full\" STRUCT(h INTEGER, w INTEGER)), uploaded_t BIGINT, uploader VARCHAR)[]",
+    "informers_tags": "VARCHAR[]",
+    "ingredients_analysis_tags": "VARCHAR[]",
+    "ingredients_from_palm_oil_n": "INTEGER",
+    "ingredients_n": "INTEGER",
+    "ingredients_original_tags": "VARCHAR[]",
+    "ingredients_percent_analysis": "INTEGER",
+    "ingredients_tags": "VARCHAR[]",
+    "ingredients_text": "STRUCT(lang VARCHAR, \"text\" VARCHAR)[]",
+    "ingredients_with_specified_percent_n": "INTEGER",
+    "ingredients_with_unspecified_percent_n": "INTEGER",
+    "ingredients_without_ciqual_codes_n": "INTEGER",
+    "ingredients_without_ciqual_codes": "VARCHAR[]",
+    "ingredients": "VARCHAR",
+    "known_ingredients_n": "INTEGER",
+    "labels_tags": "VARCHAR[]",
+    "labels": "VARCHAR",
+    "lang": "VARCHAR",
+    "languages_tags": "VARCHAR[]",
+    "last_edit_dates_tags": "VARCHAR[]",
+    "last_editor": "VARCHAR",
+    "last_image_t": "BIGINT",
+    "last_modified_by": "VARCHAR",
+    "last_modified_t": "BIGINT",
+    "last_updated_t": "BIGINT",
+    "link": "VARCHAR",
+    "main_countries_tags": "VARCHAR[]",
+    "manufacturing_places_tags": "VARCHAR[]",
+    "manufacturing_places": "VARCHAR",
+    "max_imgid": "INTEGER",
+    "minerals_tags": "VARCHAR[]",
+    "misc_tags": "VARCHAR[]",
+    "new_additives_n": "INTEGER",
+    "no_nutrition_data": "BOOLEAN",
+    "nova_group": "INTEGER",
+    "nova_groups_tags": "VARCHAR[]",
+    "nova_groups": "VARCHAR",
+    "nucleotides_tags": "VARCHAR[]",
+    "nutrient_levels_tags": "VARCHAR[]",
+    "nutriments": "STRUCT(\"name\" VARCHAR, \"value\" FLOAT, \"100g\" FLOAT, serving FLOAT, unit VARCHAR, prepared_value FLOAT, prepared_100g FLOAT, prepared_serving FLOAT, prepared_unit VARCHAR)[]",
+    "nutriscore_grade": "VARCHAR",
+    "nutriscore_score": "INTEGER",
+    "nutrition_data_per": "VARCHAR",
+    "obsolete": "BOOLEAN",
+    "origins_tags": "VARCHAR[]",
+    "origins": "VARCHAR",
+    "owner_fields": "STRUCT(field_name VARCHAR, \"timestamp\" BIGINT)[]",
+    "owner": "VARCHAR",
+    "packagings_complete": "BOOLEAN",
+    "packaging_recycling_tags": "VARCHAR[]",
+    "packaging_shapes_tags": "VARCHAR[]",
+    "packaging_tags": "VARCHAR[]",
+    "packaging_text": "STRUCT(lang VARCHAR, \"text\" VARCHAR)[]",
+    "packaging": "VARCHAR",
+    "packagings": "STRUCT(material VARCHAR, number_of_units BIGINT, quantity_per_unit VARCHAR, quantity_per_unit_unit VARCHAR, quantity_per_unit_value VARCHAR, recycling VARCHAR, shape VARCHAR, weight_measured FLOAT)[]",
+    "photographers": "VARCHAR[]",
+    "popularity_key": "BIGINT",
+    "popularity_tags": "VARCHAR[]",
+    "product_name": "STRUCT(lang VARCHAR, \"text\" VARCHAR)[]",
+    "product_quantity_unit": "VARCHAR",
+    "product_quantity": "VARCHAR",
+    "purchase_places_tags": "VARCHAR[]",
+    "quantity": "VARCHAR",
+    "rev": "INTEGER",
+    "scans_n": "INTEGER",
+    "serving_quantity": "VARCHAR",
+    "serving_size": "VARCHAR",
+    "states_tags": "VARCHAR[]",
+    "stores_tags": "VARCHAR[]",
+    "stores": "VARCHAR",
+    "traces_tags": "VARCHAR[]",
+    "unique_scans_n": "INTEGER",
+    "unknown_ingredients_n": "INTEGER",
+    "unknown_nutrients_tags": "VARCHAR[]",
+    "vitamins_tags": "VARCHAR[]",
+    "with_non_nutritive_sweeteners": "INTEGER",
+    "with_sweeteners": "INTEGER",
+    "schema_version": "INTEGER"
+  },
+  "needed_columns_missing": [],
+  "ingredient_text_storage": "ingredients_text is a LIST of STRUCT(lang, text), one entry per language; see ingredients_text_lang_counts for the lang keys",
+  "row_counts": {
+    "total": 4805221,
+    "any_ingredients": 1277850,
+    "en_ingredients": 692222,
+    "valid_nova": 1119056,
+    "valid_nutriscore": 1365711,
+    "all_three_any_lang": 804924,
+    "all_three_en": 423188,
+    "india_total": 25560,
+    "india_any_ingredients": 8366,
+    "india_en_ingredients": 8280,
+    "india_ingredients_nova": 7014,
+    "india_all_three_any_lang": 4242,
+    "india_all_three_en": 4210
+  },
+  "nutriscore_grade_values": {
+    "unknown": 3270186,
+    "e": 385118,
+    "d": 343717,
+    "c": 283251,
+    "a": 197710,
+    "b": 155915,
+    "not-applicable": 105002,
+    "None": 64322
+  },
+  "nova_group_values": {
+    "None": 3686165,
+    "4": 716342,
+    "3": 204293,
+    "1": 132974,
+    "2": 65447
+  },
+  "ingredients_text_lang_counts": {
+    "en": 1382245,
+    "main": 1277438,
+    "fr": 681091,
+    "de": 254242,
+    "es": 126478,
+    "nl": 84642,
+    "it": 83872,
+    "pt": 27587,
+    "pl": 23303,
+    "nb": 17767,
+    "sv": 16503,
+    "ru": 12493,
+    "th": 11466,
+    "ar": 11070,
+    "cs": 10917
+  },
+  "ingredients_text_examples": [
+    {
+      "code": "5410056186699",
+      "ingredients_text": [
+        {
+          "lang": "main",
+          "text": "du potage après préparation avec 200 ml d'eau: eau, légumes 13% (tomate, poireau, chou de Milan, carotte, épinards, poivron, oignon, haricots verts, céleri à couper), pomme de terre, amidon de pomme de terre, croûtons % (farine de blé, graisse de palme, sel, levure, antioxydant: extrait de romarin), graisse de palme, sel, persil, sirop de glucose, exhausteurs de goût: E508, E621, E627 et E631, arômes (contient de l'orge et du céleri), lactose, protéines de lait, émulsifiant: E471, stabilisants: E450 et E452, curcuma, colorant: riboflavine, Peut contenir des traces de soja,"
+        },
+        {
+          "lang": "fr",
+          "text": "du potage après préparation avec 200 ml d'eau: eau, légumes 13% (tomate, poireau, chou de Milan, carotte, épinards, poivron, oignon, haricots verts, céleri à couper), pomme de terre, amidon de pomme de terre, croûtons % (farine de <span class=\"allergen\">blé</span>, graisse de palme, sel, levure, antioxydant: extrait de romarin), graisse de palme, sel, persil, sirop de glucose, exhausteurs de goût: E508, E621, E627 et E631, arômes (contient de l'<span class=\"allergen\">orge</span> et du <span class=\"allergen\">céleri</span>), <span class=\"allergen\">lactose</span>, <span class=\"allergen\">protéines de lait</span>, émulsifiant: E471, stabilisants: E450 et E452, curcuma, colorant: riboflavine, Peut contenir des traces de <span class=\"allergen\">soja</span>,"
+        },
+        {
+          "lang": "fr",
+          "text": "du potage après préparation avec 200 ml d'eau: eau, légumes 13% (tomate, poireau, chou de Milan, carotte, épinards, poivron, oignon, haricots verts, céleri à couper), pomme de terre, amidon de pomme de terre, croûtons % (farine de blé, graisse de palme, sel, levure, antioxydant: extrait de romarin), graisse de palme, sel, persil, sirop de glucose, exhausteurs de goût: E508, E621, E627 et E631, arômes (contient de l'orge et du céleri), lactose, protéines de lait, émulsifiant: E471, stabilisants: E450 et E452, curcuma, colorant: riboflavine, Peut contenir des traces de soja,"
+        },
+        {
+          "lang": "en",
+          "text": "soup after preparation with 200 ml of water: water, vegetables 13% (tomato, leek, milan cabbage, carrot, spinach, pepper, onion, green beans, chopped celery), potato, potato starch, croutons % (wheat flour, palm fat, salt, yeast, antioxidant: rosemary extract), palm fat, salt, parsley, glucose syrup, flavor enhancers:  e508, e621, e627 and e631, flavorings (contains barley and celery), lactose, milk protein, emulsifier: e471, stabilizers: e450 and e452, turmeric, coloring: riboflavin, may contain traces of soy,"
+        },
+        {
+          "lang": "en",
+          "text": "soup after preparation with 200 ml of water: water, vegetables 13% (tomato, leek, milan cabbage, carrot, spinach, pepper, onion, green beans, chopped celery), potato, potato starch, croutons % (<span class=\"allergen\">wheat flour</span>, palm fat, salt, yeast, antioxidant: rosemary extract), palm fat, salt, parsley, glucose syrup, flavor enhancers:  e508, e621, e627 and e631, flavorings (contains <span class=\"allergen\">barley</span> and <span class=\"allergen\">celery</span>), <span class=\"allergen\">lactose</span>, <span class=\"allergen\">milk protein</span>, emulsifier: e471, stabilizers: e450 and e452, turmeric, coloring: riboflavin, may contain traces of <span class=\"allergen\">soy</span>,"
+        }
+      ]
+    },
+    {
+      "code": "5909227010074",
+      "ingredients_text": [
+        {
+          "lang": "main",
+          "text": "Refined Soyabean Oil, Water, Cheese (8%), Lemon Juice, iodised Salt, Tomato Paste, Red Chlle0 %) Milk Solids, Sugar, 0,Acidity Regulators Emulsifier and Stabilizer (INS Mixed Spices, 02) Preservatives (INS 1 INS Antioxidant(N319)"
+        },
+        {
+          "lang": "en",
+          "text": "Refined Soyabean Oil, Water, <span class=\"allergen\">Cheese</span> (8%), Lemon Juice, iodised Salt, Tomato Paste, Red Chlle0 %) Milk Solids, Sugar, 0,Acidity Regulators Emulsifier and Stabilizer (INS Mixed Spices, 02) Preservatives (INS 1 INS Antioxidant(N319)"
+        },
+        {
+          "lang": "en",
+          "text": "Refined Soyabean Oil, Water, Cheese (8%), Lemon Juice, iodised Salt, Tomato Paste, Red Chlle0 %) Milk Solids, Sugar, 0,Acidity Regulators Emulsifier and Stabilizer (INS Mixed Spices, 02) Preservatives (INS 1 INS Antioxidant(N319)"
+        }
+      ]
+    },
+    {
+      "code": "8410076601445",
+      "ingredients_text": [
+        {
+          "lang": "main",
+          "text": "Avoine complète (56%), sucre, huile de tournesol, beurre de cacahuètes (8%) (cacahuète, sel), morceaux de cacahuètes (2%), mélasse, miel. sel, poudre à lever: bicarbonate de sodium; émulsifiant: lécithine de tournesol."
+        },
+        {
+          "lang": "fr",
+          "text": "Avoine complète (56%), sucre, huile de tournesol, beurre de cacahuètes (8%) (<span class=\"allergen\">cacahuète</span>, sel), morceaux de cacahuètes (2%), mélasse, miel. sel, poudre à lever: bicarbonate de sodium; émulsifiant: lécithine de tournesol."
+        },
+        {
+          "lang": "fr",
+          "text": "Avoine complète (56%), sucre, huile de tournesol, beurre de cacahuètes (8%) (cacahuète, sel), morceaux de cacahuètes (2%), mélasse, miel. sel, poudre à lever: bicarbonate de sodium; émulsifiant: lécithine de tournesol."
+        }
+      ]
+    }
+  ]
+}

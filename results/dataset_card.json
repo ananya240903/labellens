@@ -1,0 +1,131 @@
+{
+  "_meta": {
+    "written_at": "2026-11-23T03:22:27+00:00",
+    "git_commit": "uncommitted",
+    "config": {
+      "source": {
+        "parquet_url": "hf://datasets/openfoodfacts/product-database/food.parquet"
+      },
+      "filters": {
+        "valid_nutriscore": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "valid_nova": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "min_ingredients": 3,
+        "india_tag": "en:india",
+        "min_foreign_language_prob": 0.5
+      },
+      "split": {
+        "seed": 42,
+        "train": 0.8,
+        "val": 0.1,
+        "test": 0.1,
+        "max_rows": 300000
+      },
+      "paths": {
+        "cache": "data/raw/off_columns.parquet",
+        "raw": "data/raw/off_filtered.parquet",
+        "clean": "data/processed/clean.parquet",
+        "splits_dir": "data/processed/splits"
+      },
+      "taxonomy": {
+        "commit": "231f498a5f5102320165cfc2839b16a4ee2273b8",
+        "base_url": "https://raw.githubusercontent.com/openfoodfacts/openfoodfacts-server",
+        "dir": "data/taxonomies",
+        "files": {
+          "ingredients.txt": "taxonomies/food/ingredients.txt",
+          "additives.txt": "taxonomies/additives.txt",
+          "additives_classes.txt": "taxonomies/additives_classes.txt",
+          "Config_off.pm": "lib/ProductOpener/Config_off.pm"
+        }
+      },
+      "eval": {
+        "noise_seed": 123,
+        "models_dir": "models"
+      }
+    }
+  },
+  "limit": null,
+  "input_rows": 278651,
+  "splits": {
+    "train": {
+      "rows": 221269,
+      "brands": 95505,
+      "nova": {
+        "1": 7014,
+        "2": 721,
+        "3": 42782,
+        "4": 170752
+      },
+      "nutriscore": {
+        "a": 21946,
+        "b": 18450,
+        "c": 47305,
+        "d": 58369,
+        "e": 75199
+      }
+    },
+    "val": {
+      "rows": 26471,
+      "brands": 11938,
+      "nova": {
+        "1": 782,
+        "2": 87,
+        "3": 5134,
+        "4": 20468
+      },
+      "nutriscore": {
+        "a": 2496,
+        "b": 2181,
+        "c": 5859,
+        "d": 7066,
+        "e": 8869
+      }
+    },
+    "test": {
+      "rows": 28020,
+      "brands": 11939,
+      "nova": {
+        "1": 857,
+        "2": 61,
+        "3": 5342,
+        "4": 21760
+      },
+      "nutriscore": {
+        "a": 2755,
+        "b": 2313,
+        "c": 5812,
+        "d": 7101,
+        "e": 10039
+      }
+    },
+    "india": {
+      "rows": 2891,
+      "brands": 1386,
+      "nova": {
+        "1": 77,
+        "2": 18,
+        "3": 560,
+        "4": 2236
+      },
+      "nutriscore": {
+        "a": 142,
+        "b": 122,
+        "c": 437,
+        "d": 566,
+        "e": 1624
+      }
+    }
+  },
+  "india_brands_also_in_train": 197,
+  "india_rows_with_brand_in_train": 992
+}

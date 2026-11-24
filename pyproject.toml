@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "labellens"
+version = "0.1.0"
+description = "Predict food processing level (NOVA) and Nutri-Score from ingredient-label text."
+requires-python = ">=3.10"
+# Core deps only: enough for the data pipeline and baselines.
+# Heavy deps (torch, OCR engines, serving) live in extras so that tests and
+# the data pipeline install quickly on any machine.
+dependencies = [
+    "duckdb>=1.1",
+    "pandas>=2.0",
+    "pyarrow>=15",
+    "pyyaml>=6",
+    "scikit-learn>=1.4",
+    "py3langid>=0.3",     # small language identifier, used by the cleaner
+    "rapidfuzz>=3",       # fast edit distance, for character error rate
+    "joblib>=1.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# torch itself is installed separately (CUDA build) - see README.
+train = ["transformers>=4.44", "accelerate>=0.33", "sentencepiece", "onnx", "onnxruntime"]
+serve = ["fastapi", "uvicorn", "onnxruntime", "streamlit", "python-multipart"]
+
+[project.scripts]
+labellens = "labellens.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "network: needs internet access (deselect with -m 'not network')",
+]
