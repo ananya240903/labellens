@@ -1,0 +1,468 @@
+{
+  "_meta": {
+    "written_at": "2026-11-24T16:09:32+00:00",
+    "git_commit": "4885f90ba0f95796cd0a33f9014bed5d93dc5027",
+    "config": {
+      "train": {
+        "model": "microsoft/deberta-v3-small",
+        "max_length": 256,
+        "batch_size": 16,
+        "max_tokens_per_batch": 2048,
+        "augment_length_margin": 1.15,
+        "freeze_embeddings": false,
+        "grad_accum": 1,
+        "epochs": 3,
+        "lr": 3e-05,
+        "weight_decay": 0.01,
+        "warmup_ratio": 0.06,
+        "max_grad_norm": 1.0,
+        "amp": true,
+        "seed": 42,
+        "tasks": [
+          "nova",
+          "nutriscore"
+        ],
+        "augment_prob": 0.0,
+        "class_weight_power": 0.5,
+        "eval_batch_size": 32,
+        "log_every": 200,
+        "save_every_steps": 2000,
+        "run": "noaug"
+      },
+      "data": {
+        "source": {
+          "parquet_url": "hf://datasets/openfoodfacts/product-database/food.parquet"
+        },
+        "filters": {
+          "valid_nutriscore": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e"
+          ],
+          "valid_nova": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "min_ingredients": 3,
+          "india_tag": "en:india",
+          "min_foreign_language_prob": 0.5
+        },
+        "split": {
+          "seed": 42,
+          "train": 0.8,
+          "val": 0.1,
+          "test": 0.1,
+          "max_rows": 300000
+        },
+        "paths": {
+          "cache": "data/raw/off_columns.parquet",
+          "raw": "data/raw/off_filtered.parquet",
+          "clean": "data/processed/clean.parquet",
+          "splits_dir": "data/processed/splits"
+        },
+        "taxonomy": {
+          "commit": "231f498a5f5102320165cfc2839b16a4ee2273b8",
+          "base_url": "https://raw.githubusercontent.com/openfoodfacts/openfoodfacts-server",
+          "dir": "data/taxonomies",
+          "files": {
+            "ingredients.txt": "taxonomies/food/ingredients.txt",
+            "additives.txt": "taxonomies/additives.txt",
+            "additives_classes.txt": "taxonomies/additives_classes.txt",
+            "Config_off.pm": "lib/ProductOpener/Config_off.pm"
+          }
+        },
+        "eval": {
+          "noise_seed": 123,
+          "models_dir": "models"
+        }
+      }
+    }
+  },
+  "run": "noaug",
+  "limit": null,
+  "name": "M1 encoder (microsoft/deberta-v3-small, run 'noaug')",
+  "train_rows": 221269,
+  "train_seconds": 7084.5,
+  "resumed_from": [],
+  "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "peak_gpu_mib": 2843,
+  "parameters": 141311241,
+  "trainable_parameters": 141311241,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.2978429505794469,
+      "nova_macro_f1": 0.8380138953666525,
+      "nutriscore_macro_f1": 0.5721498076571081,
+      "mean_macro_f1": 0.7050818515118803,
+      "peak_gpu_mib": 2843
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.011785486299172,
+      "nova_macro_f1": 0.8699107230957759,
+      "nutriscore_macro_f1": 0.606932960840384,
+      "mean_macro_f1": 0.7384218419680799,
+      "peak_gpu_mib": 2843
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.8987934904476347,
+      "nova_macro_f1": 0.8805544355630675,
+      "nutriscore_macro_f1": 0.6217343998243596,
+      "mean_macro_f1": 0.7511444176937135,
+      "peak_gpu_mib": 2843
+    }
+  ],
+  "best_val_mean_macro_f1": 0.7511444176937135,
+  "eval": {
+    "noise_seed": 123,
+    "noisy_text_sha256": "204f1e1915492ad1f5d49d4aa333024663d11f12c1468202081b56f70c6b0a09",
+    "noisy_vs_clean_character_error_rate": 0.06128892155552586,
+    "share_of_rows_changed_by_noise": 0.8849393290506781,
+    "rows": {
+      "clean": 28020,
+      "noisy": 28020,
+      "india": 2891
+    }
+  },
+  "robustness": {
+    "nova": {
+      "clean_macro_f1": 0.8656694510051293,
+      "noisy_macro_f1": 0.7602166819915795,
+      "drop_points": 10.545276901354972
+    },
+    "nutriscore": {
+      "clean_macro_f1": 0.6221783450948883,
+      "noisy_macro_f1": 0.5941026826498309,
+      "drop_points": 2.8075662445057437
+    }
+  },
+  "sets": {
+    "clean": {
+      "predict_ms_per_item": 1.699238347632812,
+      "nova": {
+        "n": 28020,
+        "accuracy": 0.9832619557458958,
+        "macro_f1": 0.8656694510051293,
+        "per_class_f1": {
+          "1": 0.9048958919527293,
+          "2": 0.6046511627906976,
+          "3": 0.9598193281264703,
+          "4": 0.9933114211506194
+        },
+        "support": {
+          "1": 857,
+          "2": 61,
+          "3": 5342,
+          "4": 21760
+        },
+        "confusion_matrix": [
+          [
+            804,
+            2,
+            37,
+            14
+          ],
+          [
+            3,
+            39,
+            16,
+            3
+          ],
+          [
+            95,
+            25,
+            5100,
+            122
+          ],
+          [
+            18,
+            2,
+            132,
+            21608
+          ]
+        ],
+        "expected_calibration_error": 0.009707337079687966
+      },
+      "nutriscore": {
+        "n": 28020,
+        "accuracy": 0.6743040685224839,
+        "macro_f1": 0.6221783450948883,
+        "per_class_f1": {
+          "a": 0.6230618428087685,
+          "b": 0.4440182210501079,
+          "c": 0.6028766883002982,
+          "d": 0.6322945412936662,
+          "e": 0.8086404320216011
+        },
+        "support": {
+          "a": 2755,
+          "b": 2313,
+          "c": 5812,
+          "d": 7101,
+          "e": 10039
+        },
+        "confusion_matrix": [
+          [
+            1748,
+            346,
+            412,
+            162,
+            87
+          ],
+          [
+            547,
+            926,
+            610,
+            144,
+            86
+          ],
+          [
+            387,
+            474,
+            3437,
+            1170,
+            344
+          ],
+          [
+            122,
+            68,
+            857,
+            4697,
+            1357
+          ],
+          [
+            52,
+            44,
+            274,
+            1583,
+            8086
+          ]
+        ],
+        "quadratic_weighted_kappa": 0.7928271008180876,
+        "within_one_grade_accuracy": 0.9221270521056388,
+        "mean_absolute_grade_error": 0.4282655246252677,
+        "expected_calibration_error": 0.06275622014389728
+      }
+    },
+    "noisy": {
+      "predict_ms_per_item": 1.830213713186456,
+      "nova": {
+        "n": 28020,
+        "accuracy": 0.9337259100642399,
+        "macro_f1": 0.7602166819915795,
+        "per_class_f1": {
+          "1": 0.7258860475549573,
+          "2": 0.4931506849315068,
+          "3": 0.854561558901683,
+          "4": 0.9672684365781711
+        },
+        "support": {
+          "1": 857,
+          "2": 61,
+          "3": 5342,
+          "4": 21760
+        },
+        "confusion_matrix": [
+          [
+            809,
+            1,
+            35,
+            12
+          ],
+          [
+            8,
+            36,
+            16,
+            1
+          ],
+          [
+            376,
+            34,
+            4824,
+            108
+          ],
+          [
+            179,
+            14,
+            1073,
+            20494
+          ]
+        ],
+        "expected_calibration_error": 0.05149980630409197
+      },
+      "nutriscore": {
+        "n": 28020,
+        "accuracy": 0.6490720913633119,
+        "macro_f1": 0.5941026826498309,
+        "per_class_f1": {
+          "a": 0.5927355676434463,
+          "b": 0.4156736938588451,
+          "c": 0.5638156141753264,
+          "d": 0.6024346382625536,
+          "e": 0.7958538993089832
+        },
+        "support": {
+          "a": 2755,
+          "b": 2313,
+          "c": 5812,
+          "d": 7101,
+          "e": 10039
+        },
+        "confusion_matrix": [
+          [
+            1689,
+            394,
+            408,
+            162,
+            102
+          ],
+          [
+            562,
+            907,
+            596,
+            149,
+            99
+          ],
+          [
+            465,
+            582,
+            3174,
+            1156,
+            435
+          ],
+          [
+            162,
+            100,
+            961,
+            4355,
+            1523
+          ],
+          [
+            66,
+            68,
+            308,
+            1535,
+            8062
+          ]
+        ],
+        "quadratic_weighted_kappa": 0.7702576981081107,
+        "within_one_grade_accuracy": 0.9099214846538187,
+        "mean_absolute_grade_error": 0.47052105638829406,
+        "expected_calibration_error": 0.0633580472769693
+      }
+    },
+    "india": {
+      "predict_ms_per_item": 1.843317121586887,
+      "nova": {
+        "n": 2891,
+        "accuracy": 0.9567623659633345,
+        "macro_f1": 0.8044625636722866,
+        "per_class_f1": {
+          "1": 0.8098159509202454,
+          "2": 0.5185185185185185,
+          "3": 0.91005291005291,
+          "4": 0.9794628751974723
+        },
+        "support": {
+          "1": 77,
+          "2": 18,
+          "3": 560,
+          "4": 2236
+        },
+        "confusion_matrix": [
+          [
+            66,
+            3,
+            8,
+            0
+          ],
+          [
+            1,
+            14,
+            2,
+            1
+          ],
+          [
+            16,
+            4,
+            516,
+            24
+          ],
+          [
+            3,
+            15,
+            48,
+            2170
+          ]
+        ],
+        "expected_calibration_error": 0.024680976160914338
+      },
+      "nutriscore": {
+        "n": 2891,
+        "accuracy": 0.5932203389830508,
+        "macro_f1": 0.4513116141434967,
+        "per_class_f1": {
+          "a": 0.41379310344827586,
+          "b": 0.29770992366412213,
+          "c": 0.4148936170212766,
+          "d": 0.3647912885662432,
+          "e": 0.7653701380175659
+        },
+        "support": {
+          "a": 142,
+          "b": 122,
+          "c": 437,
+          "d": 566,
+          "e": 1624
+        },
+        "confusion_matrix": [
+          [
+            60,
+            18,
+            39,
+            9,
+            16
+          ],
+          [
+            25,
+            39,
+            35,
+            11,
+            12
+          ],
+          [
+            38,
+            53,
+            195,
+            70,
+            81
+          ],
+          [
+            9,
+            15,
+            106,
+            201,
+            235
+          ],
+          [
+            16,
+            15,
+            128,
+            245,
+            1220
+          ]
+        ],
+        "quadratic_weighted_kappa": 0.6148963118231651,
+        "within_one_grade_accuracy": 0.8654444828778969,
+        "mean_absolute_grade_error": 0.5790383950190245,
+        "expected_calibration_error": 0.07398737550029207
+      }
+    }
+  }
+}
