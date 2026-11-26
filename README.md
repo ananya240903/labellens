@@ -18,7 +18,7 @@ for the build plan.
 | M1 Dataset | done — see `results/dataset_card.json` |
 | M2 Baselines | done — see `results/baselines.json` |
 | M3 Main model | not yet run |
-| M4 OCR and extraction | not yet run |
+| M4 OCR and extraction | done — `labellens scan photo.jpg` |
 | M5 Real-photo evaluation | not yet run |
 | M6 Explanation, API, UI, Docker | not yet run |
 | M7 Zero-shot LLM baseline and report | not yet run |
@@ -60,7 +60,17 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m labellens.models.encoder --run aug               # ~2.2 h on an RTX 3050 (4 GB)
 # other runs: noaug, nova_only, xlmr (see configs/train_deberta.yaml)
 .\.venv\Scripts\python.exe -m labellens.models.export_onnx --checkpoint models/encoder_aug
+
+# M4: OCR. PaddleOCR is the default engine; EasyOCR is optional.
+.\.venv\Scripts\python.exe -m pip install -e ".[ocr]"
+.\.venv\Scripts\python.exe -m pip install torchvision --index-url https://download.pytorch.org/whl/cu126
+.\.venv\Scripts\python.exe -m pip install scikit-image ninja
+.\.venv\Scripts\python.exe -m pip install --no-deps easyocr
+.\.venv\Scripts\labellens.exe scan path\to\photo.jpg                  # prints ingredients, or "Could not read label"
+.\.venv\Scripts\labellens.exe scan path\to\photo.jpg --engine easyocr --json
 ```
+
+Tests that load a real OCR engine are slow; skip them with `pytest -m "not ocr"`.
 
 Every script accepts `--limit N` for a quick smoke run; smoke outputs go to
 separate `*_smoke` files and never overwrite real results.

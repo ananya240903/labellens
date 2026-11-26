@@ -25,6 +25,10 @@ dependencies = [
 dev = ["pytest>=8"]
 # torch itself is installed separately (CUDA build) - see README.
 train = ["transformers>=4.44", "accelerate>=0.33", "sentencepiece", "onnx", "onnxruntime"]
+# OCR engines. PaddleOCR is the default; EasyOCR is the comparison engine and
+# needs torch + torchvision (install easyocr with --no-deps so it does not
+# replace PaddleOCR's OpenCV build - see README).
+ocr = ["paddlepaddle>=3.3", "paddleocr>=3.7", "pillow"]
 serve = ["fastapi", "uvicorn", "onnxruntime", "streamlit", "python-multipart"]
 
 [project.scripts]
@@ -37,4 +41,5 @@ where = ["src"]
 testpaths = ["tests"]
 markers = [
     "network: needs internet access (deselect with -m 'not network')",
+    "ocr: loads a real OCR engine; slow (deselect with -m 'not ocr')",
 ]
