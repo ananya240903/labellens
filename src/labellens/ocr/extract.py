@@ -157,7 +157,7 @@ def extract_from_text(text: str, ocr_confidence: float | None = None, engine: st
     )
 
 
-def scan(image, engine: str = "paddle") -> Extraction:
+def scan(image, engine: str = "rapidocr") -> Extraction:
     """Photo in, gated ingredient list out. `image` is a path or a PIL image."""
     from labellens.ocr.engines import get_engine
 

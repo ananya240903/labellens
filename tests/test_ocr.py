@@ -49,7 +49,7 @@ def test_result_text_and_length_weighted_confidence():
 
 
 def test_engine_registry():
-    assert set(ENGINES) == {"paddle", "easyocr", "tesseract"}
+    assert set(ENGINES) == {"rapidocr", "paddle", "easyocr", "tesseract"}
     with pytest.raises(ValueError):
         get_engine("nope")
 
@@ -64,7 +64,7 @@ def test_fixture_set_is_complete():
 
 
 @pytest.mark.ocr
-@pytest.mark.parametrize("engine", ["paddle", "easyocr"])
+@pytest.mark.parametrize("engine", ["rapidocr", "paddle", "easyocr"])
 @pytest.mark.parametrize("name", READABLE)
 def test_readable_fixture_is_extracted(engine, name):
     if engine not in INSTALLED:
@@ -78,7 +78,7 @@ def test_readable_fixture_is_extracted(engine, name):
 
 
 @pytest.mark.ocr
-@pytest.mark.parametrize("engine", ["paddle", "easyocr"])
+@pytest.mark.parametrize("engine", ["rapidocr", "paddle", "easyocr"])
 @pytest.mark.parametrize("name", UNREADABLE)
 def test_unreadable_fixture_is_rejected_not_guessed(engine, name):
     if engine not in INSTALLED:
@@ -90,10 +90,10 @@ def test_unreadable_fixture_is_rejected_not_guessed(engine, name):
 
 @pytest.mark.ocr
 def test_cli_scan_prints_ingredients_or_a_clear_failure(capsys):
-    engine = "easyocr" if "easyocr" in INSTALLED else ("paddle" if "paddle" in INSTALLED else None)
-    if engine is None:
-        pytest.skip("no OCR engine installed")
-    assert cli_main(["scan", str(FIXTURES / "label_clean.png"), "--engine", engine]) == 0
+    if "rapidocr" not in INSTALLED:
+        pytest.skip("default OCR engine (rapidocr) not installed")
+    engine = "rapidocr"
+    assert cli_main(["scan", str(FIXTURES / "label_clean.png")]) == 0          # default engine
     assert "wheat flour" in capsys.readouterr().out
     assert cli_main(["scan", str(FIXTURES / "label_blank.png"), "--engine", engine]) == 2
     assert "Could not read label" in capsys.readouterr().out

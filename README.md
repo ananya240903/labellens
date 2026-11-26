@@ -61,13 +61,17 @@ python -m venv .venv
 # other runs: noaug, nova_only, xlmr (see configs/train_deberta.yaml)
 .\.venv\Scripts\python.exe -m labellens.models.export_onnx --checkpoint models/encoder_aug
 
-# M4: OCR. PaddleOCR is the default engine; EasyOCR is optional.
+# M4: OCR. Default engine: RapidOCR (PaddleOCR models on ONNX Runtime, CPU).
 .\.venv\Scripts\python.exe -m pip install -e ".[ocr]"
+.\.venv\Scripts\labellens.exe scan path\to\photo.jpg                  # prints ingredients, or "Could not read label"
+.\.venv\Scripts\labellens.exe scan path\to\photo.jpg --json
+
+# Optional comparison engines (PaddleOCR runtime, EasyOCR) for the M5 evaluation:
+.\.venv\Scripts\python.exe -m pip install -e ".[ocr-compare]"
 .\.venv\Scripts\python.exe -m pip install torchvision --index-url https://download.pytorch.org/whl/cu126
 .\.venv\Scripts\python.exe -m pip install scikit-image ninja
 .\.venv\Scripts\python.exe -m pip install --no-deps easyocr
-.\.venv\Scripts\labellens.exe scan path\to\photo.jpg                  # prints ingredients, or "Could not read label"
-.\.venv\Scripts\labellens.exe scan path\to\photo.jpg --engine easyocr --json
+.\.venv\Scripts\labellens.exe scan path\to\photo.jpg --engine easyocr
 ```
 
 Tests that load a real OCR engine are slow; skip them with `pytest -m "not ocr"`.

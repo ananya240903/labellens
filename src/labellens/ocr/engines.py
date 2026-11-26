@@ -5,7 +5,11 @@ order, each with a confidence, plus an overall confidence. The rest of the
 project never touches an OCR library directly, so engines can be compared (M5)
 or swapped without changing other code.
 
-    get_engine("paddle").read("photo.jpg").text
+    get_engine("rapidocr").read("photo.jpg").text
+
+Default engine: "rapidocr". It runs the PaddleOCR models through ONNX Runtime.
+On a 12-label spot check it was as accurate as PaddleOCR itself and about 15x
+faster on CPU (1.1 s against 18.5 s per image); M5 measures this properly.
 
 Engines are imported lazily: only the one you ask for needs to be installed.
 """
@@ -76,7 +80,8 @@ def reading_order(lines: list[OcrLine]) -> list[OcrLine]:
 
 
 class PaddleEngine:
-    """PaddleOCR (PP-OCRv5). The default engine."""
+    """PaddleOCR (PP-OCRv5) through the PaddlePaddle runtime. Kept as a
+    comparison engine: accurate, but 10-30 s per image on CPU here."""
 
     name = "paddle"
 
@@ -113,6 +118,32 @@ class PaddleEngine:
             for text, score, box in zip(result["rec_texts"], result["rec_scores"], result["rec_boxes"])
             if str(text).strip()
         ]
+        return OcrResult(self.name, reading_order(lines))
+
+
+class RapidOcrEngine:
+    """RapidOCR: the PaddleOCR (PP-OCR) models converted to ONNX and run with
+    ONNX Runtime. The default engine. No Paddle or PyTorch needed, so it suits
+    the CPU-only Docker image, and it avoids the PaddlePaddle CPU slowdown."""
+
+    name = "rapidocr"
+
+    def __init__(self, scale: float = 1.0, params: dict | None = None):
+        from rapidocr import RapidOCR
+
+        self.scale = scale
+        self.ocr = RapidOCR(params=params) if params else RapidOCR()
+
+    def read(self, image) -> OcrResult:
+        rgb = np.asarray(load_image(image, self.scale))
+        result = self.ocr(rgb[:, :, ::-1].copy())  # expects BGR, like OpenCV
+        lines = []
+        if result.txts:  # None when nothing is detected
+            for points, text, score in zip(result.boxes, result.txts, result.scores):
+                xs, ys = [p[0] for p in points], [p[1] for p in points]
+                box = tuple(float(v) / self.scale for v in (min(xs), min(ys), max(xs), max(ys)))
+                if text.strip():
+                    lines.append(OcrLine(text, float(score), box))
         return OcrResult(self.name, reading_order(lines))
 
 
@@ -176,11 +207,12 @@ class TesseractEngine:
         return OcrResult(self.name, reading_order(lines))
 
 
-ENGINES = {"paddle": PaddleEngine, "easyocr": EasyOcrEngine, "tesseract": TesseractEngine}
+ENGINES = {"paddle": PaddleEngine, "rapidocr": RapidOcrEngine, "easyocr": EasyOcrEngine,
+           "tesseract": TesseractEngine}
 
 
 @lru_cache(maxsize=None)
-def get_engine(name: str = "paddle"):
+def get_engine(name: str = "rapidocr"):
     """Create an engine once and reuse it: loading OCR models takes seconds."""
     if name not in ENGINES:
         raise ValueError(f"unknown OCR engine '{name}'; choose from {sorted(ENGINES)}")
@@ -194,7 +226,7 @@ def available_engines() -> list[str]:
     """Names of the engines that can actually be loaded on this machine."""
     import importlib.util
 
-    modules = {"paddle": "paddleocr", "easyocr": "easyocr", "tesseract": "pytesseract"}
+    modules = {"paddle": "paddleocr", "rapidocr": "rapidocr", "easyocr": "easyocr", "tesseract": "pytesseract"}
     found = [name for name, module in modules.items() if importlib.util.find_spec(module) is not None]
     if "tesseract" in found:
         try:

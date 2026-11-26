@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
 
     scan = sub.add_parser("scan", help="read the ingredient list from a label photo")
     scan.add_argument("image", help="path to a photo of the label")
-    scan.add_argument("--engine", default="paddle", choices=["paddle", "easyocr", "tesseract"])
+    scan.add_argument("--engine", default="rapidocr", choices=["rapidocr", "paddle", "easyocr", "tesseract"])
     scan.add_argument("--json", action="store_true", help="print the full result as JSON")
     scan.set_defaults(func=cmd_scan)
 

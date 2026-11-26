@@ -25,10 +25,11 @@ dependencies = [
 dev = ["pytest>=8"]
 # torch itself is installed separately (CUDA build) - see README.
 train = ["transformers>=4.44", "accelerate>=0.33", "sentencepiece", "onnx", "onnxruntime"]
-# OCR engines. PaddleOCR is the default; EasyOCR is the comparison engine and
-# needs torch + torchvision (install easyocr with --no-deps so it does not
-# replace PaddleOCR's OpenCV build - see README).
-ocr = ["paddlepaddle>=3.3", "paddleocr>=3.7", "pillow"]
+# Default OCR engine: RapidOCR (PaddleOCR models on ONNX Runtime).
+ocr = ["rapidocr>=3.10", "onnxruntime", "pillow"]
+# Comparison engines for the M5 evaluation. EasyOCR also needs torch +
+# torchvision and is installed with --no-deps (see README).
+ocr-compare = ["paddlepaddle>=3.3", "paddleocr>=3.7"]
 serve = ["fastapi", "uvicorn", "onnxruntime", "streamlit", "python-multipart"]
 
 [project.scripts]
