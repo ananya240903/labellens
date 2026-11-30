@@ -20,7 +20,7 @@ for the build plan.
 | M3 Main model | done — see `results/encoder_aug.json` (ablations: `encoder_noaug.json`, `encoder_nova_only.json`; `xlmr` not yet run) |
 | M4 OCR and extraction | done — `labellens scan photo.jpg` |
 | M5 Real-photo evaluation | done — see `results/real_photos.json` |
-| M6 Explanation, API, UI, Docker | not yet run |
+| M6 Explanation, API, UI, Docker | done — `docker run` serves the app; see `results/latency.json` |
 | M7 Zero-shot LLM baseline and report | not yet run |
 
 ## Results
@@ -48,6 +48,22 @@ images the OCR rejected as wrong; brackets are 95% Wilson intervals.
 - Nutri-Score from ingredients alone is weak on the 20 products with a label:
   encoder 45% [26–66], B1 60% [39–78]. Nutri-Score depends on the nutrition table,
   which the models do not read.
+
+### Serving latency (M6)
+
+From `results/latency.json`: full requests through the FastAPI app on a laptop
+CPU (AMD, 12 logical cores, ONNX Runtime, no GPU), warm-up excluded. The model
+and explanation run together: occlusion runs the encoder once per ingredient
+plus once for the whole list.
+
+| Endpoint | Requests | Median | p95 | Target |
+|---|---|---|---|---|
+| `/analyze` (OFF test-split texts) | 200 | 140 ms | 1,049 ms | < 300 ms |
+| `/scan` (held-out label photos) | 64 | 1,107 ms | 1,811 ms | < 3 s |
+
+`/analyze` meets its target at the median but not at p95, and the time grows
+with list length: median 43 ms for 1–5 ingredients, 213 ms for 6–15, 547 ms for
+16–30. OCR is 958 ms of the median `/scan` request.
 
 ## Setup (Windows PowerShell)
 
@@ -117,6 +133,36 @@ has been reviewed (`nova_reviewed_by_owner = yes`); otherwise it is written to
 [docs/nova_guide.md](docs/nova_guide.md) explains how to assign NOVA by hand.
 
 Tests that load a real OCR engine are slow; skip them with `pytest -m "not ocr"`.
+
+### Running the app (M6)
+
+The API serves the exported ONNX model (no PyTorch needed) and explains each
+verdict by occlusion: every ingredient is removed in turn and the drop in the
+verdict's log-odds is its influence.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[ocr,serve]"
+.\.venv\Scripts\uvicorn.exe labellens.api.main:app --port 8000     # API; docs at http://localhost:8000/docs
+.\.venv\Scripts\streamlit.exe run app/streamlit_app.py             # UI at http://localhost:8501 (second terminal)
+.\.venv\Scripts\python.exe -m labellens.eval.latency                # writes results/latency.json
+```
+
+Or with Docker (CPU only; needs `models/encoder_aug/model.onnx` from M3):
+
+```powershell
+docker build -t labellens .
+docker run --rm -p 8501:8501 -p 8000:8000 labellens
+```
+
+From a phone on the same Wi-Fi, open `http://<laptop-ip>:8501` and use **Upload
+photo**, which offers the phone camera. The **Take photo** tab needs `https://`
+(browsers only allow live camera access on secure pages or localhost).
+
+| Endpoint | Input | Output |
+|---|---|---|
+| `GET /health` | — | model and OCR engine names |
+| `POST /analyze` | `{"text": "..."}` | NOVA group, Nutri-Score grade, confidences, ingredients ranked by influence with notes |
+| `POST /scan` | multipart `image` | the same, plus OCR info; `status: could_not_read` and a reason when the photo fails the quality gate |
 
 Every script accepts `--limit N` for a quick smoke run; smoke outputs go to
 separate `*_smoke` files and never overwrite real results.

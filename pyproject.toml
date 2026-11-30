@@ -30,7 +30,9 @@ ocr = ["rapidocr>=3.10", "onnxruntime", "pillow"]
 # Comparison engines for the M5 evaluation. EasyOCR also needs torch +
 # torchvision and is installed with --no-deps (see README).
 ocr-compare = ["paddlepaddle>=3.3", "paddleocr>=3.7"]
-serve = ["fastapi", "uvicorn", "onnxruntime", "streamlit", "python-multipart"]
+# Serving: ONNX model + standalone tokenizer, no PyTorch. httpx is for FastAPI's
+# test client (API tests and the latency script).
+serve = ["fastapi", "uvicorn", "onnxruntime", "tokenizers", "streamlit", "python-multipart", "httpx"]
 
 [project.scripts]
 labellens = "labellens.cli:main"

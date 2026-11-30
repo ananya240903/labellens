@@ -1,0 +1,64 @@
+"""Request and response schemas for the API (see ARCHITECTURE.md section 4.6).
+
+Pydantic validates requests and documents the API: FastAPI turns these classes
+into the OpenAPI page at /docs.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+DISCLAIMER = "Informational only: an estimate from the ingredient list, not dietary or medical advice."
+
+
+class AnalyzeRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=5000,
+                      description="Ingredient list, or the whole label text (the ingredient section is found automatically).",
+                      examples=["Ingredients: wheat flour, sugar, palm oil, emulsifier (INS 322), flavouring"])
+
+
+class NovaVerdict(BaseModel):
+    group: int = Field(..., ge=1, le=4, description="1 = unprocessed ... 4 = ultra-processed")
+    confidence: float = Field(..., description="model probability of this group")
+    probabilities: dict[str, float]
+
+
+class NutriscoreVerdict(BaseModel):
+    grade: str = Field(..., description="a (best) ... e (worst), estimated from ingredients only")
+    confidence: float
+    probabilities: dict[str, float]
+
+
+class IngredientInfluence(BaseModel):
+    text: str
+    influence: float | None = Field(None, description="drop in the NOVA verdict's log-odds when this item is "
+                                                      "removed; positive = pushed towards the verdict")
+    nutriscore_influence: float | None = None
+    note: str | None = None
+
+
+class OcrInfo(BaseModel):
+    engine: str | None
+    confidence: float | None
+    header_found: bool
+
+
+class AnalyzeResponse(BaseModel):
+    status: Literal["ok", "could_not_read"]
+    reason: str | None = Field(None, description="why the label could not be read (status = could_not_read)")
+    ingredients_text: str = Field("", description="the normalised ingredient list the model saw")
+    nova: NovaVerdict | None = None
+    nutriscore: NutriscoreVerdict | None = None
+    ingredients: list[IngredientInfluence] = Field(default_factory=list,
+                                                   description="most influential on the NOVA verdict first")
+    ocr: OcrInfo | None = None
+    timings_ms: dict[str, float] = Field(default_factory=dict)
+    disclaimer: str = DISCLAIMER
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"]
+    model: str
+    ocr_engine: str

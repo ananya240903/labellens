@@ -1,0 +1,89 @@
+{
+  "_meta": {
+    "written_at": "2026-11-30T18:26:23+00:00",
+    "git_commit": "fc40dee3f02e2622b73b740d0bb641b02b22817e",
+    "config": null
+  },
+  "status": "final",
+  "machine": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "logical_cpus": 12,
+    "python": "3.13.15",
+    "onnxruntime": "1.32.0",
+    "threads": "onnxruntime default (all cores)",
+    "in_docker": false
+  },
+  "model": "M1 encoder ONNX (microsoft/deberta-v3-small, run 'aug')",
+  "ocr_engine": "rapidocr",
+  "startup_seconds": 1.3,
+  "what_is_timed": "full HTTP request through the FastAPI app with an in-process client (no network); warm-up requests excluded",
+  "targets_ms": {
+    "analyze": 300,
+    "scan": 3000
+  },
+  "analyze": {
+    "requests": 200,
+    "median_ms": 140.4,
+    "p90_ms": 640.5,
+    "p95_ms": 1048.6,
+    "mean_ms": 301.7,
+    "max_ms": 3868.1,
+    "texts": "random sample of the OFF test split (raw text)",
+    "median_ingredients": 7.0,
+    "meets_target_at_median": true,
+    "by_list_length": {
+      "1-5 ingredients": {
+        "requests": 88,
+        "median_ms": 42.5,
+        "p90_ms": 110.0,
+        "p95_ms": 144.7,
+        "mean_ms": 55.3,
+        "max_ms": 321.3
+      },
+      "6-15 ingredients": {
+        "requests": 86,
+        "median_ms": 213.1,
+        "p90_ms": 602.4,
+        "p95_ms": 700.8,
+        "mean_ms": 288.3,
+        "max_ms": 1126.2
+      },
+      "16-30 ingredients": {
+        "requests": 24,
+        "median_ms": 547.0,
+        "p90_ms": 2325.6,
+        "p95_ms": 3116.9,
+        "mean_ms": 1017.2,
+        "max_ms": 3868.1
+      },
+      "31-more ingredients": {
+        "requests": 2,
+        "median_ms": 3137.1,
+        "p90_ms": 3469.1,
+        "p95_ms": 3510.6,
+        "mean_ms": 3137.1,
+        "max_ms": 3552.1
+      }
+    }
+  },
+  "scan": {
+    "requests": 64,
+    "median_ms": 1107.4,
+    "p90_ms": 1606.2,
+    "p95_ms": 1810.6,
+    "mean_ms": 1121.9,
+    "max_ms": 2646.7,
+    "images": "held-out real label photos (photos/, test subset)",
+    "ocr_only": {
+      "requests": 64,
+      "median_ms": 958.2,
+      "p90_ms": 1358.8,
+      "p95_ms": 1522.9,
+      "mean_ms": 964.3,
+      "max_ms": 1644.7
+    },
+    "could_not_read": 1,
+    "meets_target_at_median": true
+  }
+}

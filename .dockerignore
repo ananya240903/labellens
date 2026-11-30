@@ -1,0 +1,13 @@
+# Allow-list: send Docker only what the image needs. Without this the build
+# context would include data/ (several GB), the PyTorch checkpoint and .venv.
+*
+!pyproject.toml
+!configs/
+!src/
+!app/
+!models/encoder_aug/model.onnx
+!models/encoder_aug/tokenizer.json
+!models/encoder_aug/tokenizer_config.json
+!models/encoder_aug/train_config.json
+**/__pycache__
+src/*.egg-info
