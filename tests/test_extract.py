@@ -157,3 +157,44 @@ def test_section_confidence_uses_only_the_ingredient_lines():
 def test_pasted_text_has_no_ocr_confidence():
     e = extract_from_text("sugar, palm oil, cocoa, emulsifier (soy lecithin)")
     assert e.status == "ok" and e.ocr_confidence is None
+
+
+# --- cases found on the M5 tuning (dev) images ------------------------------
+
+
+@pytest.mark.parametrize("tail", [
+    "\nCommodity: Jaggery Powder\nNUTRITIONAL INFORMATION",
+    "\nNUTRIENTS VALUE PER 1OOG APPROX. VALUES\nCARBOHYDRATES 0.68 G",
+    ".\n(INS-INTERNATIONAL NUMBERING SYSTEM).\nNUTRITIONAL INFORMATION",
+])
+def test_section_ends_at_legends_footnotes_and_headingless_tables(tail):
+    text = "INGREDIENTS: Urad Dal, Rice Flour,\nJeera, Hing, Oil & Salt" + tail
+    assert find_ingredient_section(text)[0] == "Urad Dal, Rice Flour, Jeera, Hing, Oil & Salt"
+
+
+def test_additive_codes_with_letters_for_digits_are_repaired():
+    from labellens.ocr.extract import repair_ocr_slips
+
+    assert repair_ocr_slips("FOOD COLOUR (INS 11O) AND AGENT (INS 90Oa)") == "FOOD COLOUR (INS 110) AND AGENT (INS 900a)"
+    assert repair_ocr_slips("emulsifier (E-47l)") == "emulsifier (E-471)"
+    assert repair_ocr_slips("Eoli sauce, Insoluble fibre") == "Eoli sauce, Insoluble fibre"   # words untouched
+    assert extract_from_text("Ingredients: water, sugar, colour (INS 11O)").ingredients == "water, sugar, colour (e110)"
+
+
+def test_footnote_marks_are_removed_from_the_list():
+    text = 'INGREDIENTS: Rice Meal, Edible Vegetable Oil", *Seasoning (Salt, Spices)'
+    assert find_ingredient_section(text)[0] == "Rice Meal, Edible Vegetable Oil, Seasoning (Salt, Spices)"
+
+
+def test_commodity_line_after_or_before_the_list():
+    after = "Ingredients: Organic\nEvaporated sugar cane juice\nCommodity: Jaggery Powder\nNUTRITIONAL INFORMATION"
+    assert find_ingredient_section(after)[0] == "Organic Evaporated sugar cane juice"
+    # Directly under the heading: keep what follows, drop only the label word.
+    before = "Ingredients:\nCommodity: Sunflower Oil\nNUTRITIONAL INFORMATION"
+    assert find_ingredient_section(before)[0] == "Sunflower Oil"
+
+
+def test_line_starting_with_a_footnote_mark_does_not_end_the_list():
+    # Regression: a rule that ended the list at ". *" cut real lists in half.
+    text = "INGREDIENTS: Potato, Edible Vegetable Oil.\n*Seasoning (Sugar, Salt, Tomato Powder)\nNUTRITIONAL INFORMATION"
+    assert find_ingredient_section(text)[0] == "Potato, Edible Vegetable Oil. Seasoning (Sugar, Salt, Tomato Powder)"

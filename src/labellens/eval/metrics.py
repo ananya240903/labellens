@@ -55,3 +55,18 @@ def expected_calibration_error(confidence, correct, n_bins: int = 10) -> float:
         if in_bin.any():
             ece += in_bin.mean() * abs(correct[in_bin].mean() - confidence[in_bin].mean())
     return float(ece)
+
+
+def wilson_interval(successes: int, n: int, z: float = 1.96) -> list[float] | None:
+    """95% confidence interval for a proportion (Wilson score interval).
+
+    Used for small test sets: 70 right out of 84 is "83%", but the data only
+    pins the true accuracy down to roughly 74-90%. Unlike the textbook
+    p +/- 1.96*sqrt(p(1-p)/n), it behaves at p = 0 or 1 and for small n.
+    """
+    if n == 0:
+        return None
+    p = successes / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return [float(max(0.0, centre - half)), float(min(1.0, centre + half))]

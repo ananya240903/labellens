@@ -17,9 +17,9 @@ for the build plan.
 | M0 Schema check and skeleton | done — see `results/schema.json` |
 | M1 Dataset | done — see `results/dataset_card.json` |
 | M2 Baselines | done — see `results/baselines.json` |
-| M3 Main model | not yet run |
+| M3 Main model | done — see `results/encoder_aug.json` (ablations: `encoder_noaug.json`, `encoder_nova_only.json`; `xlmr` not yet run) |
 | M4 OCR and extraction | done — `labellens scan photo.jpg` |
-| M5 Real-photo evaluation | not yet run |
+| M5 Real-photo evaluation | code done; final result not yet run — the hand NOVA labels await owner review ([guide](docs/nova_guide.md)) |
 | M6 Explanation, API, UI, Docker | not yet run |
 | M7 Zero-shot LLM baseline and report | not yet run |
 
@@ -73,6 +73,26 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --no-deps easyocr
 .\.venv\Scripts\labellens.exe scan path\to\photo.jpg --engine easyocr
 ```
+
+To evaluate on your own label images (M5), put them under `photos/` with a
+`photos/labels.csv` (columns: file, usable, source, category, barcode,
+typed_ingredients, nova_draft, nova_reviewed_by_owner, nutriscore_off, notes) and run:
+
+```powershell
+.\.venv\Scripts\python.exe -m labellens.eval.real_photos --limit 5 --engines rapidocr   # smoke test
+.\.venv\Scripts\python.exe -m labellens.eval.real_photos                                # every installed engine
+```
+
+The images are split by a hash of the file name: 35% are the tuning (dev) set
+used to adjust the ingredient-section extractor, 65% are the test set, which is
+never tuned on and is the only one reported. `--subset dev` scores the tuning set.
+
+It removes products whose barcode is in the training or validation split, scans
+each image with each OCR engine, and scores the encoder, B1 and B2 on typed text
+and on OCR text. The output is `results/real_photos.json` only when every label
+has been reviewed (`nova_reviewed_by_owner = yes`); otherwise it is written to
+`results/real_photos_provisional.json`, which must not be quoted.
+[docs/nova_guide.md](docs/nova_guide.md) explains how to assign NOVA by hand.
 
 Tests that load a real OCR engine are slow; skip them with `pytest -m "not ocr"`.
 

@@ -30,7 +30,9 @@ _END = re.compile(
         # the heading is split across OCR lines
         nutrition(?:al)?\b | nutrition(?:al)?\s*(?:information|facts|value|values) |
         # nutrition tables printed without a heading
-        energy\s*\(?\s*(?:kcal|kj|k\s?cal) | per\s*100\s*(?:g|ml)\b |
+        # ("1OO" = OCR reading zeros as the letter O)
+        energy\s*\(?\s*(?:kcal|kj|k\s?cal) | per\s*1[0o]{2}\s*(?:g|ml)\b |
+        nutrients?\s*values? | (?:approx|typical)\.?\s*values |
         serv(?:e|ing)\s*size |
         allergen | allergy\b |
         ready\s*to\s*(?:serve|eat|cook|drink) |
@@ -41,12 +43,41 @@ _END = re.compile(
         [fj]ssai | lic\.?\s*no |
         directions?\s*(?:for|to)\s*use | how\s*to\s*use | serving\s*suggestion |
         customer\s*care | consumer\s*care | m\.?r\.?p\b | batch\s*no
-    ) | %\s*rda)""",
+    ) | %\s*rda
+      # "(INS - International Numbering System)": a legend, not an ingredient
+      | \(?\s*ins\s*[-:=]?\s*international\s*numbering
+    )""",
     re.IGNORECASE | re.VERBOSE,
 )
 
+# "Commodity: Jaggery Powder" - a legal product-type line on Indian packs. It
+# can come after the list (then the list stops there) or directly under the
+# "Ingredients" heading (then only the label word is dropped).
+_COMMODITY = re.compile(r"\bcommodity\s*[:\-]\s*", re.IGNORECASE)
+
 # "Contains milk, soy." after the list is an allergen statement, not an ingredient.
 _CONTAINS = re.compile(r"[.\n]\s*(?:may\s+)?contains?\b[^.\n]*", re.IGNORECASE)
+
+
+# An additive code: "INS 330", "E-150d", "INS 90Oa". The number part may contain
+# letters that OCR confuses with digits (O for 0, l or I for 1).
+_ADDITIVE_CODE = re.compile(r"\b(ins|e)(\s*-?\s*)([0-9OolI]{3,4})(?![0-9])", re.IGNORECASE)
+_DIGIT_LOOKALIKES = str.maketrans({"O": "0", "o": "0", "l": "1", "I": "1"})
+# Footnote marks printed against an ingredient: 'Edible Vegetable Oil", *Seasoning'.
+_FOOTNOTE_MARKS = re.compile("[*^†‡\"“”]")
+
+
+def repair_ocr_slips(section: str) -> str:
+    """Fix two OCR artefacts that are safe to fix inside an ingredient list:
+    letters read in place of digits in additive codes, and footnote marks."""
+    def fix_code(m: re.Match) -> str:
+        number = m.group(3)
+        # Only touch it if it is mostly digits already: "INS 11O" yes, "Eoli" no.
+        if sum(c.isdigit() for c in number) < 2:
+            return m.group(0)
+        return m.group(1) + m.group(2) + number.translate(_DIGIT_LOOKALIKES)
+
+    return _FOOTNOTE_MARKS.sub("", _ADDITIVE_CODE.sub(fix_code, section))
 
 
 def join_lines(text: str) -> str:
@@ -74,8 +105,13 @@ def locate_section(text: str) -> tuple[int, int, bool]:
 def find_ingredient_section(text: str) -> tuple[str, bool]:
     """Return (section text, header_found). See locate_section."""
     start, end, header_found = locate_section(text)
-    body = _CONTAINS.sub(".", text[start:end])
-    return join_lines(body).strip(" .:;-"), header_found
+    body = text[start:end]
+    commodity = _COMMODITY.search(body)
+    if commodity:
+        before = body[:commodity.start()].strip(" .:;-\n")
+        body = before if len(before) >= MIN_CHARS_WITH_HEADER else body[commodity.end():]
+    body = _CONTAINS.sub(".", body)
+    return repair_ocr_slips(join_lines(body)).strip(" .:;-("), header_found
 
 
 def section_confidence(lines, start: int, end: int) -> float | None:

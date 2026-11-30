@@ -23,3 +23,6 @@ dist/
 
 # Smoke-run outputs are not results
 results/*_smoke.json
+
+# Scored against unreviewed draft labels: not a result until the owner reviews them
+results/*_provisional.json
