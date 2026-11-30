@@ -19,13 +19,35 @@ for the build plan.
 | M2 Baselines | done — see `results/baselines.json` |
 | M3 Main model | done — see `results/encoder_aug.json` (ablations: `encoder_noaug.json`, `encoder_nova_only.json`; `xlmr` not yet run) |
 | M4 OCR and extraction | done — `labellens scan photo.jpg` |
-| M5 Real-photo evaluation | code done; final result not yet run — the hand NOVA labels await owner review ([guide](docs/nova_guide.md)) |
+| M5 Real-photo evaluation | done — see `results/real_photos.json` |
 | M6 Explanation, API, UI, Docker | not yet run |
 | M7 Zero-shot LLM baseline and report | not yet run |
 
 ## Results
 
-Not yet run. Every number in this section will be generated from `results/*.json`.
+Every number in this section comes from `results/*.json`.
+
+### Real label photos (M5)
+
+From `results/real_photos.json`: 64 held-out test images of Indian food labels
+(59 from product listings, 5 photographs), NOVA hand-labelled and reviewed by the
+owner. No product overlaps the training or validation split. Accuracy counts
+images the OCR rejected as wrong; brackets are 95% Wilson intervals.
+
+| NOVA accuracy | Typed ingredients | RapidOCR (default) | PaddleOCR | EasyOCR |
+|---|---|---|---|---|
+| Encoder (DeBERTa-v3-small, `aug`) | **84.4%** [74–91] | **79.7%** [68–88] | **81.2%** [70–89] | 40.6% [29–53] |
+| B1 word TF-IDF + logistic regression | 79.7% [68–88] | 73.4% [62–83] | 73.4% [62–83] | 32.8% [23–45] |
+| B2 OFF taxonomy rules | 73.4% [62–83] | 67.2% [55–77] | 67.2% [55–77] | 26.6% [17–38] |
+
+- RapidOCR and PaddleOCR each read 63 of 64 images; RapidOCR takes about 1.1 s
+  per image on CPU against 19 s. EasyOCR's confidence gate rejected half the images.
+- With 64 images the encoder is clearly ahead of B2 but its interval overlaps B1's.
+- The set leans towards group 4 (35 of 64; groups 1–3 have 8–11 each), and only
+  5 images are real photographs (encoder 3 of 5 correct on typed text).
+- Nutri-Score from ingredients alone is weak on the 20 products with a label:
+  encoder 45% [26–66], B1 60% [39–78]. Nutri-Score depends on the nutrition table,
+  which the models do not read.
 
 ## Setup (Windows PowerShell)
 

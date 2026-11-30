@@ -1,0 +1,1650 @@
+{
+  "_meta": {
+    "written_at": "2026-11-30T17:58:52+00:00",
+    "git_commit": "c45eced20f4adc027a6f501c5bbfd8fa5fdf190e",
+    "config": {
+      "source": {
+        "parquet_url": "hf://datasets/openfoodfacts/product-database/food.parquet"
+      },
+      "filters": {
+        "valid_nutriscore": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "valid_nova": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "min_ingredients": 3,
+        "india_tag": "en:india",
+        "min_foreign_language_prob": 0.5
+      },
+      "split": {
+        "seed": 42,
+        "train": 0.8,
+        "val": 0.1,
+        "test": 0.1,
+        "max_rows": 300000
+      },
+      "paths": {
+        "cache": "data/raw/off_columns.parquet",
+        "raw": "data/raw/off_filtered.parquet",
+        "clean": "data/processed/clean.parquet",
+        "splits_dir": "data/processed/splits"
+      },
+      "taxonomy": {
+        "commit": "231f498a5f5102320165cfc2839b16a4ee2273b8",
+        "base_url": "https://raw.githubusercontent.com/openfoodfacts/openfoodfacts-server",
+        "dir": "data/taxonomies",
+        "files": {
+          "ingredients.txt": "taxonomies/food/ingredients.txt",
+          "additives.txt": "taxonomies/additives.txt",
+          "additives_classes.txt": "taxonomies/additives_classes.txt",
+          "Config_off.pm": "lib/ProductOpener/Config_off.pm"
+        }
+      },
+      "eval": {
+        "noise_seed": 123,
+        "models_dir": "models"
+      }
+    }
+  },
+  "status": "final",
+  "status_note": "all NOVA labels reviewed by the owner",
+  "limit": null,
+  "subset": {
+    "subset": "test",
+    "note": "held-out images: never looked at while tuning the extractor or the gate",
+    "dev_percent": 35,
+    "rows_dev": 27,
+    "rows_test": 64
+  },
+  "labels": {
+    "sheet": "D:\\ai_resume_project\\photos\\labels.csv",
+    "rows_in_sheet": 98,
+    "rows_usable": 91,
+    "rows_dropped_unusable_or_unlabelled": 7,
+    "nova_label_column": "nova_draft",
+    "rows_reviewed_by_owner": 91,
+    "rows_with_barcode": 72
+  },
+  "barcode_exclusion": {
+    "excluded_splits": [
+      "train",
+      "val"
+    ],
+    "rows_excluded": 0,
+    "excluded_files": [],
+    "rows_found_in_split": {
+      "train": 0,
+      "val": 0,
+      "test": 0,
+      "india": 16
+    },
+    "rows_without_barcode_not_checkable": 19
+  },
+  "encoder_checkpoint": "models/encoder_aug",
+  "evaluated": {
+    "rows": 64,
+    "nova_support": {
+      "1": 10,
+      "2": 11,
+      "3": 8,
+      "4": 35
+    },
+    "by_source": {
+      "listing": 59,
+      "photo-like": 5
+    },
+    "by_category": {
+      "staples": 25,
+      "snacks": 11,
+      "dairy_bread": 11,
+      "drinks": 10,
+      "health": 7
+    },
+    "rows_with_nutriscore": 20,
+    "images_missing": 0
+  },
+  "ocr": {
+    "paddle": {
+      "images": 64,
+      "accepted": 63,
+      "acceptance_rate": 0.984375,
+      "rejection_reasons": {
+        "no 'Ingredients' heading and the text does not look like a list": 1
+      },
+      "character_error_rate_on_accepted": {
+        "mean": 1.0312419334836593,
+        "median": 0.01903114186851211,
+        "pooled": 0.277177426803362,
+        "mean_ignoring_spaces": 0.9494044537044828,
+        "median_ignoring_spaces": 0.018518518518518517,
+        "share_of_images_under_5_percent": 0.6190476190476191,
+        "share_of_images_over_20_percent": 0.2698412698412698
+      },
+      "seconds_per_image_median": 19.06069278717041
+    },
+    "rapidocr": {
+      "images": 64,
+      "accepted": 63,
+      "acceptance_rate": 0.984375,
+      "rejection_reasons": {
+        "no text found": 1
+      },
+      "character_error_rate_on_accepted": {
+        "mean": 0.5284642742624841,
+        "median": 0.012121212121212121,
+        "pooled": 0.238929889298893,
+        "mean_ignoring_spaces": 0.4895779523212565,
+        "median_ignoring_spaces": 0.012987012987012988,
+        "share_of_images_under_5_percent": 0.6349206349206349,
+        "share_of_images_over_20_percent": 0.2698412698412698
+      },
+      "seconds_per_image_median": 1.1023677587509155
+    },
+    "easyocr": {
+      "images": 64,
+      "accepted": 32,
+      "acceptance_rate": 0.5,
+      "rejection_reasons": {
+        "OCR confidence 0.01 is below 0.6": 1,
+        "OCR confidence 0.38 is below 0.6": 2,
+        "OCR confidence 0.08 is below 0.6": 1,
+        "OCR confidence 0.16 is below 0.6": 2,
+        "OCR confidence 0.35 is below 0.6": 1,
+        "OCR confidence 0.59 is below 0.6": 1,
+        "OCR confidence 0.15 is below 0.6": 1,
+        "OCR confidence 0.46 is below 0.6": 1,
+        "OCR confidence 0.06 is below 0.6": 1,
+        "OCR confidence 0.58 is below 0.6": 2,
+        "OCR confidence 0.03 is below 0.6": 4,
+        "OCR confidence 0.41 is below 0.6": 1,
+        "OCR confidence 0.34 is below 0.6": 3,
+        "OCR confidence 0.48 is below 0.6": 1,
+        "OCR confidence 0.00 is below 0.6": 2,
+        "OCR confidence 0.04 is below 0.6": 1,
+        "OCR confidence 0.07 is below 0.6": 1,
+        "OCR confidence 0.45 is below 0.6": 1,
+        "OCR confidence 0.54 is below 0.6": 1,
+        "OCR confidence 0.52 is below 0.6": 1,
+        "OCR confidence 0.47 is below 0.6": 1,
+        "no text found": 1,
+        "OCR confidence 0.29 is below 0.6": 1
+      },
+      "character_error_rate_on_accepted": {
+        "mean": 0.9285445114625347,
+        "median": 0.03174500781261199,
+        "pooled": 0.2918066683897648,
+        "mean_ignoring_spaces": 0.8364082680762335,
+        "median_ignoring_spaces": 0.02899510993318153,
+        "share_of_images_under_5_percent": 0.6875,
+        "share_of_images_over_20_percent": 0.15625
+      },
+      "seconds_per_image_median": 0.8298513889312744
+    }
+  },
+  "models": {
+    "m1": {
+      "name": "M1 encoder (microsoft/deberta-v3-small, run 'aug')",
+      "ocr": {
+        "paddle": {
+          "nova": {
+            "n": 64,
+            "answered": 63,
+            "coverage": 0.984375,
+            "end_to_end_accuracy": 0.8125,
+            "end_to_end_accuracy_ci95": [
+              0.7002540844522482,
+              0.889354651190779
+            ],
+            "on_answered": {
+              "n": 63,
+              "accuracy": 0.8253968253968254,
+              "macro_f1": 0.7493055555555556,
+              "per_class_f1": {
+                "1": 0.5555555555555556,
+                "2": 0.9,
+                "3": 0.625,
+                "4": 0.9166666666666666
+              },
+              "support": {
+                "1": 10,
+                "2": 11,
+                "3": 7,
+                "4": 35
+              },
+              "confusion_matrix": [
+                [
+                  5,
+                  0,
+                  3,
+                  2
+                ],
+                [
+                  1,
+                  9,
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  0,
+                  5,
+                  1
+                ],
+                [
+                  1,
+                  0,
+                  1,
+                  33
+                ]
+              ]
+            }
+          },
+          "nova_by_source": {
+            "listing": {
+              "n": 59,
+              "end_to_end_accuracy": 0.8135593220338984,
+              "end_to_end_accuracy_ci95": [
+                0.6962080757461748,
+                0.8925738776095642
+              ]
+            },
+            "photo-like": {
+              "n": 5,
+              "end_to_end_accuracy": 0.8,
+              "end_to_end_accuracy_ci95": [
+                0.3755282641185388,
+                0.9637768390302125
+              ]
+            }
+          },
+          "nutriscore": {
+            "n": 20,
+            "answered": 20,
+            "coverage": 1.0,
+            "end_to_end_accuracy": 0.5,
+            "end_to_end_accuracy_ci95": [
+              0.2992949144298199,
+              0.7007050855701801
+            ],
+            "on_answered": {
+              "n": 20,
+              "accuracy": 0.5,
+              "macro_f1": 0.4247619047619048,
+              "per_class_f1": {
+                "a": 0.6666666666666666,
+                "b": 0.0,
+                "c": 0.5714285714285714,
+                "d": 0.2857142857142857,
+                "e": 0.6
+              },
+              "support": {
+                "a": 1,
+                "b": 3,
+                "c": 3,
+                "d": 2,
+                "e": 11
+              },
+              "confusion_matrix": [
+                [
+                  1,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0,
+                  1,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  1,
+                  4,
+                  6
+                ]
+              ],
+              "quadratic_weighted_kappa": 0.6358118361153262,
+              "within_one_grade_accuracy": 0.85,
+              "mean_absolute_grade_error": 0.7
+            }
+          },
+          "nova_prediction_agrees_with_typed": 0.9047619047619048
+        },
+        "rapidocr": {
+          "nova": {
+            "n": 64,
+            "answered": 63,
+            "coverage": 0.984375,
+            "end_to_end_accuracy": 0.796875,
+            "end_to_end_accuracy_ci95": [
+              0.6828613244878341,
+              0.8772669743730419
+            ],
+            "on_answered": {
+              "n": 63,
+              "accuracy": 0.8095238095238095,
+              "macro_f1": 0.7291666666666666,
+              "per_class_f1": {
+                "1": 0.5555555555555556,
+                "2": 0.8888888888888888,
+                "3": 0.5555555555555556,
+                "4": 0.9166666666666666
+              },
+              "support": {
+                "1": 10,
+                "2": 10,
+                "3": 8,
+                "4": 35
+              },
+              "confusion_matrix": [
+                [
+                  5,
+                  0,
+                  3,
+                  2
+                ],
+                [
+                  1,
+                  8,
+                  0,
+                  1
+                ],
+                [
+                  2,
+                  0,
+                  5,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  2,
+                  33
+                ]
+              ]
+            }
+          },
+          "nova_by_source": {
+            "listing": {
+              "n": 59,
+              "end_to_end_accuracy": 0.8135593220338984,
+              "end_to_end_accuracy_ci95": [
+                0.6962080757461748,
+                0.8925738776095642
+              ]
+            },
+            "photo-like": {
+              "n": 5,
+              "end_to_end_accuracy": 0.6,
+              "end_to_end_accuracy_ci95": [
+                0.23071993220883708,
+                0.8823817688407467
+              ]
+            }
+          },
+          "nutriscore": {
+            "n": 20,
+            "answered": 19,
+            "coverage": 0.95,
+            "end_to_end_accuracy": 0.4,
+            "end_to_end_accuracy_ci95": [
+              0.21880396741419272,
+              0.613422057684794
+            ],
+            "on_answered": {
+              "n": 19,
+              "accuracy": 0.42105263157894735,
+              "macro_f1": 0.2753968253968254,
+              "per_class_f1": {
+                "a": 0.0,
+                "b": 0.0,
+                "c": 0.5714285714285714,
+                "d": 0.25,
+                "e": 0.5555555555555556
+              },
+              "support": {
+                "a": 1,
+                "b": 3,
+                "c": 3,
+                "d": 2,
+                "e": 10
+              },
+              "confusion_matrix": [
+                [
+                  0,
+                  0,
+                  0,
+                  1,
+                  0
+                ],
+                [
+                  1,
+                  0,
+                  1,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  2,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  1,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  1,
+                  4,
+                  5
+                ]
+              ],
+              "quadratic_weighted_kappa": 0.40228789323164915,
+              "within_one_grade_accuracy": 0.7894736842105263,
+              "mean_absolute_grade_error": 0.8947368421052632
+            }
+          },
+          "nova_prediction_agrees_with_typed": 0.9365079365079365
+        },
+        "easyocr": {
+          "nova": {
+            "n": 64,
+            "answered": 32,
+            "coverage": 0.5,
+            "end_to_end_accuracy": 0.40625,
+            "end_to_end_accuracy_ci95": [
+              0.29456724435258885,
+              0.528550134954503
+            ],
+            "on_answered": {
+              "n": 32,
+              "accuracy": 0.8125,
+              "macro_f1": 0.7859351432880846,
+              "per_class_f1": {
+                "1": 0.7692307692307693,
+                "2": 0.9411764705882353,
+                "3": 0.6,
+                "4": 0.8333333333333334
+              },
+              "support": {
+                "1": 8,
+                "2": 9,
+                "3": 3,
+                "4": 12
+              },
+              "confusion_matrix": [
+                [
+                  5,
+                  0,
+                  2,
+                  1
+                ],
+                [
+                  0,
+                  8,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  3,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  2,
+                  10
+                ]
+              ]
+            }
+          },
+          "nova_by_source": {
+            "listing": {
+              "n": 59,
+              "end_to_end_accuracy": 0.423728813559322,
+              "end_to_end_accuracy_ci95": [
+                0.3061253228310244,
+                0.5506574452716337
+              ]
+            },
+            "photo-like": {
+              "n": 5,
+              "end_to_end_accuracy": 0.2,
+              "end_to_end_accuracy_ci95": [
+                0.03622316096978745,
+                0.6244717358814613
+              ]
+            }
+          },
+          "nutriscore": {
+            "n": 20,
+            "answered": 9,
+            "coverage": 0.45,
+            "end_to_end_accuracy": 0.2,
+            "end_to_end_accuracy_ci95": [
+              0.0806563532712,
+              0.41602172202575993
+            ],
+            "on_answered": {
+              "n": 9,
+              "accuracy": 0.4444444444444444,
+              "macro_f1": 0.3090909090909091,
+              "per_class_f1": {
+                "a": 1.0,
+                "b": 0.0,
+                "c": 0.0,
+                "d": 0.0,
+                "e": 0.5454545454545454
+              },
+              "support": {
+                "a": 1,
+                "b": 1,
+                "c": 1,
+                "d": 1,
+                "e": 5
+              },
+              "confusion_matrix": [
+                [
+                  1,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  2,
+                  3
+                ]
+              ],
+              "quadratic_weighted_kappa": 0.5384615384615384,
+              "within_one_grade_accuracy": 0.7777777777777778,
+              "mean_absolute_grade_error": 0.8888888888888888
+            }
+          },
+          "nova_prediction_agrees_with_typed": 0.90625
+        }
+      },
+      "typed": {
+        "nova": {
+          "n": 64,
+          "answered": 64,
+          "coverage": 1.0,
+          "end_to_end_accuracy": 0.84375,
+          "end_to_end_accuracy_ci95": [
+            0.7357170979769467,
+            0.9128525112303834
+          ],
+          "on_answered": {
+            "n": 64,
+            "accuracy": 0.84375,
+            "macro_f1": 0.7531531531531531,
+            "per_class_f1": {
+              "1": 0.5,
+              "2": 0.9,
+              "3": 0.6666666666666666,
+              "4": 0.9459459459459459
+            },
+            "support": {
+              "1": 10,
+              "2": 11,
+              "3": 8,
+              "4": 35
+            },
+            "confusion_matrix": [
+              [
+                4,
+                0,
+                4,
+                2
+              ],
+              [
+                1,
+                9,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                6,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                35
+              ]
+            ]
+          }
+        },
+        "nova_by_source": {
+          "listing": {
+            "n": 59,
+            "end_to_end_accuracy": 0.864406779661017,
+            "end_to_end_accuracy_ci95": [
+              0.7546010154508226,
+              0.9296590925031444
+            ]
+          },
+          "photo-like": {
+            "n": 5,
+            "end_to_end_accuracy": 0.6,
+            "end_to_end_accuracy_ci95": [
+              0.23071993220883708,
+              0.8823817688407467
+            ]
+          }
+        },
+        "nutriscore": {
+          "n": 20,
+          "answered": 20,
+          "coverage": 1.0,
+          "end_to_end_accuracy": 0.45,
+          "end_to_end_accuracy_ci95": [
+            0.25819502085709295,
+            0.6579179916924003
+          ],
+          "on_answered": {
+            "n": 20,
+            "accuracy": 0.45,
+            "macro_f1": 0.28428571428571425,
+            "per_class_f1": {
+              "a": 0.0,
+              "b": 0.0,
+              "c": 0.5714285714285714,
+              "d": 0.25,
+              "e": 0.6
+            },
+            "support": {
+              "a": 1,
+              "b": 3,
+              "c": 3,
+              "d": 2,
+              "e": 11
+            },
+            "confusion_matrix": [
+              [
+                0,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                2,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                1,
+                1
+              ],
+              [
+                0,
+                0,
+                1,
+                4,
+                6
+              ]
+            ],
+            "quadratic_weighted_kappa": 0.42307692307692313,
+            "within_one_grade_accuracy": 0.8,
+            "mean_absolute_grade_error": 0.85
+          }
+        }
+      }
+    },
+    "b1": {
+      "name": "B1 TF-IDF (word 1-2-grams) + logistic regression",
+      "ocr": {
+        "paddle": {
+          "nova": {
+            "n": 64,
+            "answered": 63,
+            "coverage": 0.984375,
+            "end_to_end_accuracy": 0.734375,
+            "end_to_end_accuracy_ci95": [
+              0.615168937427648,
+              0.8270376143046224
+            ],
+            "on_answered": {
+              "n": 63,
+              "accuracy": 0.746031746031746,
+              "macro_f1": 0.6366510372264849,
+              "per_class_f1": {
+                "1": 0.6086956521739131,
+                "2": 0.47058823529411764,
+                "3": 0.5555555555555556,
+                "4": 0.9117647058823529
+              },
+              "support": {
+                "1": 10,
+                "2": 11,
+                "3": 7,
+                "4": 35
+              },
+              "confusion_matrix": [
+                [
+                  7,
+                  1,
+                  0,
+                  2
+                ],
+                [
+                  2,
+                  4,
+                  5,
+                  0
+                ],
+                [
+                  2,
+                  0,
+                  5,
+                  0
+                ],
+                [
+                  2,
+                  1,
+                  1,
+                  31
+                ]
+              ]
+            }
+          },
+          "nova_by_source": {
+            "listing": {
+              "n": 59,
+              "end_to_end_accuracy": 0.7627118644067796,
+              "end_to_end_accuracy_ci95": [
+                0.6402486613269721,
+                0.8530551374305387
+              ]
+            },
+            "photo-like": {
+              "n": 5,
+              "end_to_end_accuracy": 0.4,
+              "end_to_end_accuracy_ci95": [
+                0.1176182311592533,
+                0.769280067791163
+              ]
+            }
+          },
+          "nutriscore": {
+            "n": 20,
+            "answered": 20,
+            "coverage": 1.0,
+            "end_to_end_accuracy": 0.45,
+            "end_to_end_accuracy_ci95": [
+              0.25819502085709295,
+              0.6579179916924003
+            ],
+            "on_answered": {
+              "n": 20,
+              "accuracy": 0.45,
+              "macro_f1": 0.3088888888888889,
+              "per_class_f1": {
+                "a": 0.5,
+                "b": 0.0,
+                "c": 0.4444444444444444,
+                "d": 0.0,
+                "e": 0.6
+              },
+              "support": {
+                "a": 1,
+                "b": 3,
+                "c": 3,
+                "d": 2,
+                "e": 11
+              },
+              "confusion_matrix": [
+                [
+                  1,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  2,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  1,
+                  2,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  0,
+                  4,
+                  1,
+                  6
+                ]
+              ],
+              "quadratic_weighted_kappa": 0.6134663341645885,
+              "within_one_grade_accuracy": 0.75,
+              "mean_absolute_grade_error": 0.85
+            }
+          },
+          "nova_prediction_agrees_with_typed": 0.8888888888888888
+        },
+        "rapidocr": {
+          "nova": {
+            "n": 64,
+            "answered": 63,
+            "coverage": 0.984375,
+            "end_to_end_accuracy": 0.734375,
+            "end_to_end_accuracy_ci95": [
+              0.615168937427648,
+              0.8270376143046224
+            ],
+            "on_answered": {
+              "n": 63,
+              "accuracy": 0.746031746031746,
+              "macro_f1": 0.6341614906832298,
+              "per_class_f1": {
+                "1": 0.6666666666666666,
+                "2": 0.4,
+                "3": 0.5714285714285714,
+                "4": 0.8985507246376812
+              },
+              "support": {
+                "1": 10,
+                "2": 10,
+                "3": 8,
+                "4": 35
+              },
+              "confusion_matrix": [
+                [
+                  7,
+                  1,
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  3,
+                  6,
+                  0
+                ],
+                [
+                  1,
+                  0,
+                  6,
+                  1
+                ],
+                [
+                  2,
+                  1,
+                  1,
+                  31
+                ]
+              ]
+            }
+          },
+          "nova_by_source": {
+            "listing": {
+              "n": 59,
+              "end_to_end_accuracy": 0.7627118644067796,
+              "end_to_end_accuracy_ci95": [
+                0.6402486613269721,
+                0.8530551374305387
+              ]
+            },
+            "photo-like": {
+              "n": 5,
+              "end_to_end_accuracy": 0.4,
+              "end_to_end_accuracy_ci95": [
+                0.1176182311592533,
+                0.769280067791163
+              ]
+            }
+          },
+          "nutriscore": {
+            "n": 20,
+            "answered": 19,
+            "coverage": 0.95,
+            "end_to_end_accuracy": 0.5,
+            "end_to_end_accuracy_ci95": [
+              0.2992949144298199,
+              0.7007050855701801
+            ],
+            "on_answered": {
+              "n": 19,
+              "accuracy": 0.5263157894736842,
+              "macro_f1": 0.33999999999999997,
+              "per_class_f1": {
+                "a": 0.5,
+                "b": 0.0,
+                "c": 0.5,
+                "d": 0.0,
+                "e": 0.7
+              },
+              "support": {
+                "a": 1,
+                "b": 3,
+                "c": 3,
+                "d": 2,
+                "e": 10
+              },
+              "confusion_matrix": [
+                [
+                  1,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  2,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  1,
+                  2,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  0,
+                  3,
+                  0,
+                  7
+                ]
+              ],
+              "quadratic_weighted_kappa": 0.6697860962566845,
+              "within_one_grade_accuracy": 0.7894736842105263,
+              "mean_absolute_grade_error": 0.7368421052631579
+            }
+          },
+          "nova_prediction_agrees_with_typed": 0.9523809523809523
+        },
+        "easyocr": {
+          "nova": {
+            "n": 64,
+            "answered": 32,
+            "coverage": 0.5,
+            "end_to_end_accuracy": 0.328125,
+            "end_to_end_accuracy_ci95": [
+              0.2257039576708776,
+              0.45001123772545737
+            ],
+            "on_answered": {
+              "n": 32,
+              "accuracy": 0.65625,
+              "macro_f1": 0.6162878787878788,
+              "per_class_f1": {
+                "1": 0.75,
+                "2": 0.5333333333333333,
+                "3": 0.36363636363636365,
+                "4": 0.8181818181818182
+              },
+              "support": {
+                "1": 8,
+                "2": 9,
+                "3": 3,
+                "4": 12
+              },
+              "confusion_matrix": [
+                [
+                  6,
+                  1,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  4,
+                  5,
+                  0
+                ],
+                [
+                  1,
+                  0,
+                  2,
+                  0
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  9
+                ]
+              ]
+            }
+          },
+          "nova_by_source": {
+            "listing": {
+              "n": 59,
+              "end_to_end_accuracy": 0.3389830508474576,
+              "end_to_end_accuracy_ci95": [
+                0.23137483598383493,
+                0.4662776744551099
+              ]
+            },
+            "photo-like": {
+              "n": 5,
+              "end_to_end_accuracy": 0.2,
+              "end_to_end_accuracy_ci95": [
+                0.03622316096978745,
+                0.6244717358814613
+              ]
+            }
+          },
+          "nutriscore": {
+            "n": 20,
+            "answered": 9,
+            "coverage": 0.45,
+            "end_to_end_accuracy": 0.15,
+            "end_to_end_accuracy_ci95": [
+              0.05236779195949584,
+              0.36042329588695743
+            ],
+            "on_answered": {
+              "n": 9,
+              "accuracy": 0.3333333333333333,
+              "macro_f1": 0.28888888888888886,
+              "per_class_f1": {
+                "a": 1.0,
+                "b": 0.0,
+                "c": 0.0,
+                "d": 0.0,
+                "e": 0.4444444444444444
+              },
+              "support": {
+                "a": 1,
+                "b": 1,
+                "c": 1,
+                "d": 1,
+                "e": 5
+              },
+              "confusion_matrix": [
+                [
+                  1,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  1,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0,
+                  2,
+                  1,
+                  2
+                ]
+              ],
+              "quadratic_weighted_kappa": 0.4642857142857142,
+              "within_one_grade_accuracy": 0.6666666666666666,
+              "mean_absolute_grade_error": 1.1111111111111112
+            }
+          },
+          "nova_prediction_agrees_with_typed": 0.90625
+        }
+      },
+      "typed": {
+        "nova": {
+          "n": 64,
+          "answered": 64,
+          "coverage": 1.0,
+          "end_to_end_accuracy": 0.796875,
+          "end_to_end_accuracy_ci95": [
+            0.6828613244878341,
+            0.8772669743730419
+          ],
+          "on_answered": {
+            "n": 64,
+            "accuracy": 0.796875,
+            "macro_f1": 0.6881787802840434,
+            "per_class_f1": {
+              "1": 0.7368421052631579,
+              "2": 0.5,
+              "3": 0.5714285714285714,
+              "4": 0.9444444444444444
+            },
+            "support": {
+              "1": 10,
+              "2": 11,
+              "3": 8,
+              "4": 35
+            },
+            "confusion_matrix": [
+              [
+                7,
+                1,
+                0,
+                2
+              ],
+              [
+                1,
+                4,
+                6,
+                0
+              ],
+              [
+                1,
+                0,
+                6,
+                1
+              ],
+              [
+                0,
+                0,
+                1,
+                34
+              ]
+            ]
+          }
+        },
+        "nova_by_source": {
+          "listing": {
+            "n": 59,
+            "end_to_end_accuracy": 0.8305084745762712,
+            "end_to_end_accuracy_ci95": [
+              0.7153653834518579,
+              0.9052426214366236
+            ]
+          },
+          "photo-like": {
+            "n": 5,
+            "end_to_end_accuracy": 0.4,
+            "end_to_end_accuracy_ci95": [
+              0.1176182311592533,
+              0.769280067791163
+            ]
+          }
+        },
+        "nutriscore": {
+          "n": 20,
+          "answered": 20,
+          "coverage": 1.0,
+          "end_to_end_accuracy": 0.6,
+          "end_to_end_accuracy_ci95": [
+            0.3865779423152061,
+            0.7811960325858074
+          ],
+          "on_answered": {
+            "n": 20,
+            "accuracy": 0.6,
+            "macro_f1": 0.47307359307359304,
+            "per_class_f1": {
+              "a": 0.6666666666666666,
+              "b": 0.4,
+              "c": 0.5714285714285714,
+              "d": 0.0,
+              "e": 0.7272727272727273
+            },
+            "support": {
+              "a": 1,
+              "b": 3,
+              "c": 3,
+              "d": 2,
+              "e": 11
+            },
+            "confusion_matrix": [
+              [
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                1,
+                2,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                2
+              ],
+              [
+                0,
+                0,
+                2,
+                1,
+                8
+              ]
+            ],
+            "quadratic_weighted_kappa": 0.7093791281373845,
+            "within_one_grade_accuracy": 0.85,
+            "mean_absolute_grade_error": 0.6
+          }
+        }
+      }
+    },
+    "b2": {
+      "name": "B2 rules (OFF taxonomy lookup)",
+      "ocr": {
+        "paddle": {
+          "nova": {
+            "n": 64,
+            "answered": 63,
+            "coverage": 0.984375,
+            "end_to_end_accuracy": 0.671875,
+            "end_to_end_accuracy_ci95": [
+              0.5499887622745426,
+              0.7742960423291224
+            ],
+            "on_answered": {
+              "n": 63,
+              "accuracy": 0.6825396825396826,
+              "macro_f1": 0.4776570048309179,
+              "per_class_f1": {
+                "1": 0.5217391304347826,
+                "2": 0.0,
+                "3": 0.5,
+                "4": 0.8888888888888888
+              },
+              "support": {
+                "1": 10,
+                "2": 11,
+                "3": 7,
+                "4": 35
+              },
+              "confusion_matrix": [
+                [
+                  6,
+                  0,
+                  0,
+                  4
+                ],
+                [
+                  3,
+                  0,
+                  8,
+                  0
+                ],
+                [
+                  1,
+                  0,
+                  5,
+                  1
+                ],
+                [
+                  3,
+                  0,
+                  0,
+                  32
+                ]
+              ]
+            }
+          },
+          "nova_by_source": {
+            "listing": {
+              "n": 59,
+              "end_to_end_accuracy": 0.6949152542372882,
+              "end_to_end_accuracy_ci95": [
+                0.5685343274025617,
+                0.7974652652239788
+              ]
+            },
+            "photo-like": {
+              "n": 5,
+              "end_to_end_accuracy": 0.4,
+              "end_to_end_accuracy_ci95": [
+                0.1176182311592533,
+                0.769280067791163
+              ]
+            }
+          },
+          "nutriscore": null,
+          "nova_prediction_agrees_with_typed": 0.8888888888888888
+        },
+        "rapidocr": {
+          "nova": {
+            "n": 64,
+            "answered": 63,
+            "coverage": 0.984375,
+            "end_to_end_accuracy": 0.671875,
+            "end_to_end_accuracy_ci95": [
+              0.5499887622745426,
+              0.7742960423291224
+            ],
+            "on_answered": {
+              "n": 63,
+              "accuracy": 0.6825396825396826,
+              "macro_f1": 0.47458933760303623,
+              "per_class_f1": {
+                "1": 0.5454545454545454,
+                "2": 0.0,
+                "3": 0.47619047619047616,
+                "4": 0.8767123287671232
+              },
+              "support": {
+                "1": 10,
+                "2": 10,
+                "3": 8,
+                "4": 35
+              },
+              "confusion_matrix": [
+                [
+                  6,
+                  0,
+                  0,
+                  4
+                ],
+                [
+                  2,
+                  0,
+                  8,
+                  0
+                ],
+                [
+                  1,
+                  0,
+                  5,
+                  2
+                ],
+                [
+                  3,
+                  0,
+                  0,
+                  32
+                ]
+              ]
+            }
+          },
+          "nova_by_source": {
+            "listing": {
+              "n": 59,
+              "end_to_end_accuracy": 0.6949152542372882,
+              "end_to_end_accuracy_ci95": [
+                0.5685343274025617,
+                0.7974652652239788
+              ]
+            },
+            "photo-like": {
+              "n": 5,
+              "end_to_end_accuracy": 0.4,
+              "end_to_end_accuracy_ci95": [
+                0.1176182311592533,
+                0.769280067791163
+              ]
+            }
+          },
+          "nutriscore": null,
+          "nova_prediction_agrees_with_typed": 0.9365079365079365
+        },
+        "easyocr": {
+          "nova": {
+            "n": 64,
+            "answered": 32,
+            "coverage": 0.5,
+            "end_to_end_accuracy": 0.265625,
+            "end_to_end_accuracy_ci95": [
+              0.17296238569537764,
+              0.38483106257235195
+            ],
+            "on_answered": {
+              "n": 32,
+              "accuracy": 0.53125,
+              "macro_f1": 0.4083333333333333,
+              "per_class_f1": {
+                "1": 0.6666666666666666,
+                "2": 0.0,
+                "3": 0.16666666666666666,
+                "4": 0.8
+              },
+              "support": {
+                "1": 8,
+                "2": 9,
+                "3": 3,
+                "4": 12
+              },
+              "confusion_matrix": [
+                [
+                  6,
+                  0,
+                  0,
+                  2
+                ],
+                [
+                  1,
+                  0,
+                  8,
+                  0
+                ],
+                [
+                  1,
+                  0,
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  0,
+                  0,
+                  10
+                ]
+              ]
+            }
+          },
+          "nova_by_source": {
+            "listing": {
+              "n": 59,
+              "end_to_end_accuracy": 0.2711864406779661,
+              "end_to_end_accuracy_ci95": [
+                0.17436824992508337,
+                0.39598005438289097
+              ]
+            },
+            "photo-like": {
+              "n": 5,
+              "end_to_end_accuracy": 0.2,
+              "end_to_end_accuracy_ci95": [
+                0.03622316096978745,
+                0.6244717358814613
+              ]
+            }
+          },
+          "nutriscore": null,
+          "nova_prediction_agrees_with_typed": 0.875
+        }
+      },
+      "typed": {
+        "nova": {
+          "n": 64,
+          "answered": 64,
+          "coverage": 1.0,
+          "end_to_end_accuracy": 0.734375,
+          "end_to_end_accuracy_ci95": [
+            0.615168937427648,
+            0.8270376143046224
+          ],
+          "on_answered": {
+            "n": 64,
+            "accuracy": 0.734375,
+            "macro_f1": 0.521969696969697,
+            "per_class_f1": {
+              "1": 0.7,
+              "2": 0.0,
+              "3": 0.45454545454545453,
+              "4": 0.9333333333333333
+            },
+            "support": {
+              "1": 10,
+              "2": 11,
+              "3": 8,
+              "4": 35
+            },
+            "confusion_matrix": [
+              [
+                7,
+                0,
+                0,
+                3
+              ],
+              [
+                2,
+                0,
+                9,
+                0
+              ],
+              [
+                1,
+                0,
+                5,
+                2
+              ],
+              [
+                0,
+                0,
+                0,
+                35
+              ]
+            ]
+          }
+        },
+        "nova_by_source": {
+          "listing": {
+            "n": 59,
+            "end_to_end_accuracy": 0.7627118644067796,
+            "end_to_end_accuracy_ci95": [
+              0.6402486613269721,
+              0.8530551374305387
+            ]
+          },
+          "photo-like": {
+            "n": 5,
+            "end_to_end_accuracy": 0.4,
+            "end_to_end_accuracy_ci95": [
+              0.1176182311592533,
+              0.769280067791163
+            ]
+          }
+        },
+        "nutriscore": null
+      }
+    }
+  }
+}
