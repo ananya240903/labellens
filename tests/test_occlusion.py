@@ -68,6 +68,26 @@ def test_brackets_stay_with_their_ingredient():
     assert [i.text for i in influences] == ["biscuit (wheat flour, sugar)", "milk", "salt"]
 
 
+def test_unclosed_bracket_from_ocr_does_not_swallow_the_list():
+    # The label said "topping [sugar, colour (e102)], salt"; OCR dropped the "]".
+    _, influences = occlusion(FakePredictor().predict_proba, "flour, topping [sugar, colour (e102), salt, emulsifier")
+    assert [i.text for i in influences] == ["flour", "topping [sugar", "colour (e102)", "salt", "emulsifier"]
+    # The default (used to build the dataset) is unchanged.
+    assert split_ingredients("flour, topping [sugar, salt") == ["flour", "topping [sugar, salt"]
+
+
+def test_stray_closer_does_not_close_a_different_bracket():
+    # OCR lost both "]" after the topping and "(" before "mono-": the ")" at the
+    # end must not pair with the "[".
+    text = "topping [sugar, colour (e102)), milk, emulsifiers mono- and diglycerides, sodium acids), salt"
+    items = split_ingredients(text, repair_brackets=True)
+    assert items == ["topping [sugar", "colour (e102))", "milk", "emulsifiers mono- and diglycerides",
+                     "sodium acids)", "salt"]
+    # Properly nested lists are split exactly as before.
+    nested = "biscuit [flour, fat (palm, shea)], salt"
+    assert split_ingredients(nested, repair_brackets=True) == split_ingredients(nested) == ["biscuit [flour, fat (palm, shea)]", "salt"]
+
+
 def test_single_ingredient_is_predicted_but_not_attributed():
     proba, influences = occlusion(FakePredictor().predict_proba, "milk")
     assert proba["nova"].shape == (4,)

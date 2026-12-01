@@ -35,6 +35,8 @@ ocr-compare = ["paddlepaddle>=3.3", "paddleocr>=3.7"]
 serve = ["fastapi", "uvicorn", "onnxruntime", "tokenizers", "streamlit", "python-multipart", "httpx"]
 # M7 report: README tables and figures from results/*.json.
 report = ["matplotlib"]
+# README demo GIF: drives the real UI in the installed Edge/Chrome (no browser download).
+demo = ["playwright", "pillow"]
 
 [project.scripts]
 labellens = "labellens.cli:main"

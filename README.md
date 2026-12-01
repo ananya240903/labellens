@@ -4,6 +4,12 @@ Photograph the back of a food packet and get an estimate of how processed it is
 (NOVA group 1–4) and how nutritious it is (Nutri-Score A–E), with the ingredients
 that drove the verdict.
 
+![LabelLens demo: upload a label, get NOVA and Nutri-Score with the ingredients that drove them](docs/demo.gif)
+
+_The real app and real model output on a phone photo of a packet, recorded with
+`tools/make_demo_gif.py`. The OCR picks up some text from the packet's side panel
+("201301", "ner care"); the verdict holds anyway._
+
 > **Informational only.** LabelLens is a student project. It is not dietary or
 > medical advice.
 
@@ -230,6 +236,14 @@ Or with Docker (CPU only; needs `models/encoder_aug/model.onnx` from M3):
 ```powershell
 docker build -t labellens .
 docker run --rm -p 8501:8501 -p 8000:8000 labellens
+```
+
+To re-record the demo GIF at the top of this README (drives the real app in the
+installed Edge or Chrome; use a photo you took yourself):
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[demo]"
+.\.venv\Scripts\python.exe tools\make_demo_gif.py --image path\to\your_packet_photo.jpg
 ```
 
 From a phone on the same Wi-Fi, open `http://<laptop-ip>:8501` and use **Upload

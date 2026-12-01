@@ -51,7 +51,18 @@ def highlighted_list(result: dict) -> str:
     """The ingredient list in label order, each item shaded by how strongly it
     pushed the NOVA verdict (red = towards it, blue = away from it)."""
     text = result["ingredients_text"]
-    items = sorted(result["ingredients"], key=lambda i: text.find(i["text"]))
+    # Back into label order. An ingredient listed twice ("palm oil" in the main
+    # list and in a topping) gets each of its occurrences, not the first one twice.
+    taken: set[int] = set()
+
+    def position(item: dict) -> int:
+        start = text.find(item["text"])
+        while start in taken:
+            start = text.find(item["text"], start + 1)
+        taken.add(start)
+        return start if start >= 0 else len(text)
+
+    items = sorted(result["ingredients"], key=position)
     measured = [abs(i["influence"]) for i in items if i["influence"] is not None]
     scale = max(measured) if measured and max(measured) > 0 else 1.0
     spans = []
@@ -128,6 +139,7 @@ def main() -> None:
     with upload:
         file = st.file_uploader("Photo of the ingredient list", type=["jpg", "jpeg", "png", "webp"])
         if file is not None:
+            st.image(file, caption="Your photo", width=360)  # so the user can check what is being read
             with st.spinner("Reading the label..."):
                 result = call_api("/scan", files={"image": (file.name, file.getvalue(), file.type or "image/jpeg")})
     with paste:

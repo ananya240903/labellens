@@ -53,17 +53,51 @@ def normalise(text: str) -> str:
     return text.strip(" .;,")
 
 
-def split_ingredients(text: str) -> list[str]:
+_PARTNER = {")": "(", "]": "[", "}": "{"}
+
+
+def _paired_brackets(text: str) -> set[int]:
+    """Positions of brackets that have a partner of the same type.
+
+    OCR drops brackets in both directions ("carmoisine)" for "carmoisine)]",
+    "mono- and" for "(mono- and"), so a stray ")" must not close a "[". A closer
+    whose type does not match the innermost opener closes the nearest opener of
+    its own type, and the openers skipped over are left unpaired.
+    """
+    stack: list[tuple[str, int]] = []
+    paired: set[int] = set()
+    for i, ch in enumerate(text):
+        if ch in "([{":
+            stack.append((ch, i))
+        elif ch in _PARTNER:
+            for depth in range(len(stack) - 1, -1, -1):
+                if stack[depth][0] == _PARTNER[ch]:
+                    paired.update({stack[depth][1], i})
+                    del stack[depth:]  # openers above it never closed
+                    break
+    return paired
+
+
+def split_ingredients(text: str, repair_brackets: bool = False) -> list[str]:
     """Split on commas/semicolons that are NOT inside brackets.
 
     "sugar, seasoning (salt, spice), oil" -> ["sugar", "seasoning (salt, spice)", "oil"]
-    Also used later by the occlusion explainer, which removes one item at a time.
+    Also used by the occlusion explainer, which removes one item at a time.
+
+    repair_brackets: OCR often drops a bracket ("...carmoisine)" for
+    "...carmoisine)]"), and then everything after the opener looks like one
+    ingredient. With repair on, only brackets with a partner of the same type
+    count; the rest are plain text. Off by default so the dataset filter (which
+    counts ingredients with this function) stays exactly as it was when the
+    results were produced.
     """
+    paired = _paired_brackets(text) if repair_brackets else None
     parts, depth, current = [], 0, []
-    for ch in text:
-        if ch in "([{":
+    for i, ch in enumerate(text):
+        counts = paired is None or i in paired
+        if ch in "([{" and counts:
             depth += 1
-        elif ch in ")]}":
+        elif ch in ")]}" and counts:
             depth = max(depth - 1, 0)  # tolerate unbalanced brackets
         if ch in ",;" and depth == 0:
             parts.append("".join(current).strip())

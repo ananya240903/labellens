@@ -64,7 +64,8 @@ def occlusion(predict_proba, text: str) -> tuple[dict[str, np.ndarray], list[Inf
     `predict_proba(texts) -> {"nova": array (n, 4), "nutriscore": array (n, 5) or None}`.
     The influence list keeps the label's order; sort it for display.
     """
-    items = split_ingredients(text)
+    # repair_brackets: an OCR-dropped "]" must not merge the rest of the list into one item.
+    items = split_ingredients(text, repair_brackets=True)
     if len(items) < 2:
         # Removing the only ingredient leaves an empty string, which tells us
         # nothing about that ingredient. Predict, but do not attribute.
