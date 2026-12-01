@@ -226,14 +226,17 @@ def audit_section() -> str:
                 "(`python -m labellens.eval.label_audit make`, then `score`).")
     lo, hi = r["label_error_rate_ci95"]
     by = r.get("labelled_by") or {"owner": r["rows_labelled"] + r["rows_unsure"]}
+    names = {"owner": "by the owner", "claude-reviewed": "drafted by Claude and reviewed by the owner",
+             "claude": "by Claude (an AI assistant), not reviewed"}
     if set(by) <= {"owner"}:
         who = "the owner labelled"
         caveat = ""
     else:
-        parts = ", ".join(f"{v} by {'Claude (an AI assistant)' if k == 'claude' else k}" for k, v in by.items())
+        parts = ", ".join(f"{v} {names.get(k, 'by ' + k)}" for k, v in by.items())
         who = f"{sum(by.values())} rows were labelled ({parts}), covering"
-        caveat = (" **The labels are an AI's judgement under the same NOVA guide, not a person's, so this is a "
-                  "weaker check than a human audit.**")
+        caveat = ("" if set(by) <= {"owner", "claude-reviewed"} else
+                  " **Unreviewed rows are an AI's judgement under the same NOVA guide, not a person's, so they are "
+                  "a weaker check than a human audit.**")
     return (f"From `results/label_audit.json`: {who} {r['rows_labelled']} random training products "
             f"without seeing Open Food Facts' NOVA label ({r['rows_unsure']} marked unsure). The labels disagreed "
             f"with OFF's on {r['disagreements']} ({pct(r['label_error_rate'])}, 95% CI {pct(lo)}–{pct(hi)}). "

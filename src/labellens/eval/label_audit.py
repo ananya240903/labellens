@@ -13,8 +13,9 @@ goes to a separate key file), so the owner's judgement is not anchored by it.
 
 In label_audit.csv, fill `nova_owner` with 1-4 using docs/nova_guide.md, or
 "?" when the list is too garbled to judge, and `labelled_by` with who decided
-that row ("owner", or "claude" for an AI draft). The result records the split,
-so an audit done by an AI is never reported as the owner's. Only NOVA is
+that row: "owner" (you labelled it), "claude-reviewed" (Claude drafted it and
+you checked it) or "claude" (Claude's draft, unchecked). The result records the
+split, so an unchecked AI draft is never reported as the owner's work. Only NOVA is
 audited: Nutri-Score is computed from the nutrition table, which the dataset
 does not include.
 """
@@ -33,6 +34,9 @@ AUDIT_DIR = REPO_ROOT / "data" / "audit"
 SHEET = AUDIT_DIR / "label_audit.csv"
 KEY = AUDIT_DIR / "label_audit_key.csv"
 N_ROWS = 100
+# labelled_by values: "owner" (labelled by hand), "claude-reviewed" (Claude's
+# draft, checked by the owner), "claude" (Claude's draft, not checked).
+HUMAN_CHECKED = {"owner", "claude-reviewed"}
 
 
 def make(cfg: dict, n: int = N_ROWS, force: bool = False) -> None:
@@ -54,10 +58,14 @@ def make(cfg: dict, n: int = N_ROWS, force: bool = False) -> None:
 
 def score(cfg: dict) -> None:
     sheet = pd.read_csv(SHEET, dtype=str, keep_default_na=False, encoding="utf-8-sig")
-    # Join keys as text on both sides (the sheet is read as text, so Excel
-    # cannot turn barcodes into numbers and drop their leading zeros).
+    # Join on the row number only: Excel often saves barcodes as numbers
+    # (0850514004304 -> 850514004304 or 8.51E+11), so the sheet's `code` column
+    # cannot be trusted after an edit. The key file holds the real codes.
     key = pd.read_csv(KEY, dtype={"row": str, "code": str})
-    df = sheet.merge(key, on=["row", "code"], how="inner", validate="one_to_one")
+    sheet["row"] = sheet["row"].str.strip()
+    df = sheet.drop(columns=["code"], errors="ignore").merge(key, on="row", how="inner", validate="one_to_one")
+    if len(df) != len(key):
+        raise SystemExit(f"{len(key) - len(df)} rows of the key are missing from {SHEET}; was a row deleted?")
     answer = df["nova_owner"].str.strip()
     labelled = answer.isin([str(c) for c in NOVA_CLASSES])
     unsure = answer == "?"
@@ -82,9 +90,12 @@ def score(cfg: dict) -> None:
                         f"{int(blank.sum())} rows still blank: do not quote these numbers"),
         "design": "blind: each row was labelled from the ingredient list without seeing OFF's label",
         "labelled_by": by,
-        "labelled_by_note": ("all rows labelled by the owner" if set(by) <= {"owner"} else
-                             "some or all rows were labelled by Claude (an AI assistant), not the owner; "
-                             "an AI judgement is a weaker check than a person's"),
+        "labelled_by_note": (
+            "all rows labelled by the owner" if set(by) <= {"owner"} else
+            "every row was labelled or checked by the owner (claude-reviewed = drafted by Claude, then reviewed "
+            "and if needed corrected by the owner)" if set(by) <= HUMAN_CHECKED else
+            "some or all rows were labelled by Claude (an AI assistant) and not reviewed by the owner; "
+            "an AI judgement is a weaker check than a person's"),
         "rows_sampled": int(len(df)),
         "rows_labelled": int(labelled.sum()),
         "rows_unsure": int(unsure.sum()),

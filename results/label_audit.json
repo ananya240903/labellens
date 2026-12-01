@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "written_at": "2026-12-01T14:22:53+00:00",
-    "git_commit": "badc89e18832f7e385119ce95958a3b41cf1a194",
+    "written_at": "2026-12-01T16:38:28+00:00",
+    "git_commit": "1e8ba183f31f0f5555449c9f9a006dcbbfa92e7d",
     "config": {
       "source": {
         "parquet_url": "hf://datasets/openfoodfacts/product-database/food.parquet"
@@ -58,9 +58,9 @@
   "status_note": "all rows answered",
   "design": "blind: each row was labelled from the ingredient list without seeing OFF's label",
   "labelled_by": {
-    "claude": 100
+    "claude-reviewed": 100
   },
-  "labelled_by_note": "some or all rows were labelled by Claude (an AI assistant), not the owner; an AI judgement is a weaker check than a person's",
+  "labelled_by_note": "every row was labelled or checked by the owner (claude-reviewed = drafted by Claude, then reviewed and if needed corrected by the owner)",
   "rows_sampled": 100,
   "rows_labelled": 99,
   "rows_unsure": 1,

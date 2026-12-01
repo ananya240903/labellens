@@ -98,6 +98,32 @@ def test_label_audit_is_blind_and_scored(tmp_path, monkeypatch):
     assert (written["rows_labelled"], written["rows_unsure"], written["disagreements"]) == (3, 1, 1)
 
 
+def test_reviewed_audit_wording(results_dir):
+    base = {"status": "final", "label_error_rate_ci95": [0.01, 0.1], "rows_labelled": 99, "rows_unsure": 1,
+            "disagreements": 4, "label_error_rate": 0.04}
+    write(results_dir, "label_audit.json", {**base, "labelled_by": {"claude-reviewed": 100}})
+    text = report.audit_section()
+    assert "reviewed by the owner" in text and "weaker check" not in text
+    write(results_dir, "label_audit.json", {**base, "labelled_by": {"claude": 100}})
+    assert "weaker check" in report.audit_section()
+
+
+def test_label_audit_survives_excel_mangled_barcodes(tmp_path, monkeypatch):
+    monkeypatch.setattr(label_audit, "SHEET", tmp_path / "sheet.csv")
+    monkeypatch.setattr(label_audit, "KEY", tmp_path / "key.csv")
+    written = {}
+    monkeypatch.setattr(label_audit, "write_result", lambda name, payload, config=None: written.update(payload))
+    # Excel turned "0850514004304" into 8.50514E+11 when saving.
+    pd.DataFrame({"row": [1, 2], "code": ["8.50514E+11", "123"], "ingredients": ["x", "y"], "nova_owner": ["4", "3"],
+                  "labelled_by": ["claude-reviewed", "owner"], "notes": ["", ""]}).to_csv(
+        tmp_path / "sheet.csv", index=False, encoding="utf-8-sig")
+    pd.DataFrame({"row": [1, 2], "code": ["0850514004304", "0123"], "nova_group": [4, 4]}).to_csv(
+        tmp_path / "key.csv", index=False)
+    label_audit.score({})
+    assert written["rows_labelled"] == 2 and written["disagreements"] == 1
+    assert written["labelled_by"] == {"claude-reviewed": 1, "owner": 1}
+
+
 def test_label_audit_incomplete_when_blank(tmp_path, monkeypatch):
     monkeypatch.setattr(label_audit, "SHEET", tmp_path / "sheet.csv")
     monkeypatch.setattr(label_audit, "KEY", tmp_path / "key.csv")
