@@ -33,6 +33,8 @@ ocr-compare = ["paddlepaddle>=3.3", "paddleocr>=3.7"]
 # Serving: ONNX model + standalone tokenizer, no PyTorch. httpx is for FastAPI's
 # test client (API tests and the latency script).
 serve = ["fastapi", "uvicorn", "onnxruntime", "tokenizers", "streamlit", "python-multipart", "httpx"]
+# M7 report: README tables and figures from results/*.json.
+report = ["matplotlib"]
 
 [project.scripts]
 labellens = "labellens.cli:main"
