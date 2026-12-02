@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { About } from './components/About'
 import { ExamplePicker } from './components/ExamplePicker'
+import { History } from './components/History'
 import { PhotoInput } from './components/PhotoInput'
 import { ResultView } from './components/ResultView'
 import { TextInput } from './components/TextInput'
@@ -9,9 +10,11 @@ import type { Example } from './examples'
 import { useAnalysis } from './useAnalysis'
 
 type Tab = 'photo' | 'text'
+type View = 'scan' | 'history'
 
 export default function App() {
-  const { state, analyzePhoto, analyzeText, showError } = useAnalysis()
+  const { state, analyzePhoto, analyzeText, showError, showSaved } = useAnalysis()
+  const [view, setView] = useState<View>('scan')
   const [tab, setTab] = useState<Tab>('photo')
   const busy = state.phase === 'loading'
   const resultRef = useRef<HTMLDivElement>(null)
@@ -43,53 +46,84 @@ export default function App() {
   return (
     <main className="page">
       <header>
-        <h1>LabelLens</h1>
+        <div className="topbar">
+          <h1>LabelLens</h1>
+          <nav aria-label="Main">
+            <button
+              type="button"
+              className="nav-link"
+              aria-current={view === 'scan' ? 'page' : undefined}
+              onClick={() => setView('scan')}
+            >
+              Scan
+            </button>
+            <button
+              type="button"
+              className="nav-link"
+              aria-current={view === 'history' ? 'page' : undefined}
+              onClick={() => setView('history')}
+            >
+              Your scans
+            </button>
+          </nav>
+        </div>
         <p className="lead">
           Photograph the ingredient list on a food packet to see <strong>how processed</strong> it is and{' '}
           <strong>which ingredients</strong> make it so.
         </p>
       </header>
 
-      <ExamplePicker onPick={pickExample} disabled={busy} />
+      {view === 'history' ? (
+        <History
+          onOpen={(result, label) => {
+            showSaved(result, label)
+            setView('scan')
+          }}
+        />
+      ) : (
+        <>
+          <ExamplePicker onPick={pickExample} disabled={busy} />
 
-      <section className="card inputs">
-        <div role="tablist" aria-label="How to enter the label" className="tabs">
-          <button role="tab" type="button" aria-selected={tab === 'photo'} onClick={() => setTab('photo')}>
-            Photo
-          </button>
-          <button role="tab" type="button" aria-selected={tab === 'text'} onClick={() => setTab('text')}>
-            Type or paste
-          </button>
-        </div>
-        <div role="tabpanel">
-          {tab === 'photo' ? (
-            <PhotoInput onPhoto={(file) => analyzePhoto(file, file.name, `your photo (${file.name})`)} disabled={busy} />
-          ) : (
-            <TextInput onSubmit={(text) => analyzeText(text, 'your text')} disabled={busy} />
-          )}
-        </div>
-      </section>
+          <section className="card inputs">
+            <div role="tablist" aria-label="How to enter the label" className="tabs">
+              <button role="tab" type="button" aria-selected={tab === 'photo'} onClick={() => setTab('photo')}>
+                Photo
+              </button>
+              <button role="tab" type="button" aria-selected={tab === 'text'} onClick={() => setTab('text')}>
+                Type or paste
+              </button>
+            </div>
+            <div role="tabpanel">
+              {tab === 'photo' ? (
+                <PhotoInput onPhoto={(file) => analyzePhoto(file, file.name, `your photo (${file.name})`)} disabled={busy} />
+              ) : (
+                <TextInput onSubmit={(text) => analyzeText(text, 'your text')} disabled={busy} />
+              )}
+            </div>
+          </section>
 
-      <div ref={resultRef} tabIndex={-1} className="result-area" aria-live="polite" aria-busy={busy}>
-        {state.phase === 'loading' && (
-          <p className="loading">
-            <span className="spinner" aria-hidden="true" /> {state.message}
-          </p>
-        )}
-        {state.phase === 'error' && (
-          <p className="error-box" role="alert">
-            {state.message}
-          </p>
-        )}
-        {state.phase === 'done' && (
-          <ResultView
-            key={state.shown.id}
-            shown={state.shown}
-            onCorrect={(text) => analyzeText(text, 'your corrected text', true)}
-            busy={busy}
-          />
-        )}
-      </div>
+          <div ref={resultRef} tabIndex={-1} className="result-area" aria-live="polite" aria-busy={busy}>
+            {state.phase === 'loading' && (
+              <p className="loading">
+                <span className="spinner" aria-hidden="true" /> {state.message}
+              </p>
+            )}
+            {state.phase === 'error' && (
+              <p className="error-box" role="alert">
+                {state.message}
+              </p>
+            )}
+            {state.phase === 'done' && (
+              <ResultView
+                key={state.shown.id}
+                shown={state.shown}
+                onCorrect={(text) => analyzeText(text, 'your corrected text', true)}
+                busy={busy}
+              />
+            )}
+          </div>
+        </>
+      )}
 
       <About />
       <footer className="muted small">

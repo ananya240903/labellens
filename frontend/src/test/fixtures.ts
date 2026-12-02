@@ -28,6 +28,7 @@ export function okResult(overrides: Partial<AnalyzeResponse> = {}): AnalyzeRespo
     ocr: null,
     food_score: 1,
     timings_ms: { model: 120 },
+    scan_id: null,
     disclaimer: 'Informational only.',
     ...overrides,
   }

@@ -6,6 +6,7 @@ into the OpenAPI page at /docs.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -57,7 +58,38 @@ class AnalyzeResponse(BaseModel):
     food_score: float | None = Field(None, description="share of list items containing a known food word "
                                                        "(0..1); low = probably not an ingredient list")
     timings_ms: dict[str, float] = Field(default_factory=dict)
+    scan_id: str | None = Field(None, description="id in the scan history; set when the request sent X-Client-Id")
     disclaimer: str = DISCLAIMER
+
+
+# --- scan history ----------------------------------------------------------------
+
+
+class ScanSummary(BaseModel):
+    """One row of the history list: enough to show it without the full result."""
+    id: str
+    created_at: datetime
+    kind: Literal["photo", "text"]
+    name: str | None
+    status: Literal["ok", "could_not_read"]
+    nova_group: int | None
+    nutriscore_grade: str | None
+    preview: str = Field(..., description="start of the ingredient text")
+
+
+class ScanPage(BaseModel):
+    items: list[ScanSummary]
+    total: int
+    limit: int
+    offset: int
+
+
+class ScanDetail(ScanSummary):
+    result: AnalyzeResponse
+
+
+class RenameRequest(BaseModel):
+    name: str | None = Field(None, max_length=120, description="product name; null or empty removes it")
 
 
 class HealthResponse(BaseModel):

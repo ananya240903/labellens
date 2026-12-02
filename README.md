@@ -1,5 +1,7 @@
 # LabelLens
 
+[![CI](https://github.com/ananya240903/labellens/actions/workflows/ci.yml/badge.svg)](https://github.com/ananya240903/labellens/actions/workflows/ci.yml)
+
 Photograph the back of a food packet and get an estimate of how processed it is
 (NOVA group 1–4) and how nutritious it is (Nutri-Score A–E), with the ingredients
 that drove the verdict.
@@ -251,6 +253,8 @@ npm run build    # then open http://localhost:8000 (served by FastAPI)
 |---|---|
 | `src/api.ts` | typed client for the API, with a timeout and readable error messages |
 | `src/useAnalysis.ts` | request state as a reducer (idle, loading, done, error); ignores answers to out-of-date requests; releases photo previews |
+| `src/clientId.ts` | the anonymous browser id for the scan history (works over plain http and with storage blocked) |
+| `src/components/History.tsx` | "Your scans": paging, open, rename, and delete that updates the list at once and restores it if the server refuses |
 | `src/image.ts` | shrinks phone photos to 2000 px before upload and applies their rotation |
 | `src/presentation.ts` | plain-language verdicts, reasons and additive list (same rules as the Streamlit UI) |
 | `src/components/` | examples, photo input (camera on phones, drag and drop on computers), text input, result view |
@@ -282,8 +286,31 @@ photo**, which offers the phone camera. The **Take photo** tab needs `https://`
 | `GET /health` | — | model and OCR engine names |
 | `POST /analyze` | `{"text": "..."}` | NOVA group, Nutri-Score grade, confidences, ingredients ranked by influence with notes |
 | `POST /scan` | multipart `image` | the same, plus OCR info; `status: could_not_read` and a reason when the photo fails the quality gate |
+| `GET /scans` | `?limit=&offset=` | this browser's scan history, newest first, with the total for paging |
+| `GET /scans/{id}` | — | one past scan with its full result |
+| `PATCH /scans/{id}` | `{"name": "..."}` | name the product |
+| `DELETE /scans/{id}` | — | remove it (204) |
 
-Both endpoints first check that the text is a food ingredient list: enough of its
+**Scan history.** Successful results are saved with SQLAlchemy (SQLite by
+default, any database via `LABELLENS_DATABASE_URL`). There are no accounts: the
+web app makes a random id once, keeps it in the browser and sends it as an
+`X-Client-Id` header, and every query filters by it. Another visitor's scan
+answers 404, not 403, so its id cannot even be confirmed. Photos are not
+stored, only the text read from them and the result.
+
+**Rate limiting.** `/analyze` and `/scan` are limited per client with a token
+bucket (`src/labellens/api/ratelimit.py`): a burst of 10, then 30 per minute
+by default (`LABELLENS_RATE_BURST`, `LABELLENS_RATE_PER_MINUTE`). Over the
+limit the API answers 429 with a `Retry-After` header. The buckets live in
+the server's memory, which suits one server process; several processes would
+need a shared store such as Redis.
+
+**Request logs.** One JSON line per request (request id, method, path,
+status, duration), with the id returned in an `X-Request-ID` header so a
+user's error report can be matched to its log line. Ingredient text and
+client ids are never logged.
+
+Both analysis endpoints first check that the text is a food ingredient list: enough of its
 items must contain a known ingredient or additive name from the Open Food Facts
 taxonomies (`src/labellens/api/food_check.py`). Otherwise a sharp photo of a
 slide or a document would get a confident-looking but meaningless verdict. The

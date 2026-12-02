@@ -94,11 +94,21 @@ export function useAnalysis() {
     [run],
   )
 
+  /** Show a result that is already known (a scan opened from the history). */
+  const showSaved = useCallback(
+    (result: AnalyzeResponse, label: string) => {
+      const id = ++latest.current
+      setPhoto(null) // photos are not stored, so a saved scan has none
+      dispatch({ type: 'success', shown: { id, result, label, photoUrl: null } })
+    },
+    [setPhoto],
+  )
+
   /** For failures before any request is sent (e.g. an example photo that did not load). */
   const showError = useCallback((message: string) => {
     latest.current++ // anything still in flight is now out of date
     dispatch({ type: 'failure', message })
   }, [])
 
-  return { state, analyzePhoto, analyzeText, showError }
+  return { state, analyzePhoto, analyzeText, showError, showSaved }
 }

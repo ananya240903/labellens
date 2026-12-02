@@ -1,0 +1,57 @@
+# Runs the tests on every push and pull request.
+#
+# The trained model, the dataset and the label photos are not in git (too big,
+# and the photos are private), so tests that need them skip themselves here;
+# the slow OCR tests are left out with -m "not ocr". Everything else - data
+# cleaning, baselines, metrics, the API, history, rate limiting, the food
+# check, the Streamlit UI and the React app - runs on every change.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the run still going for an older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev,serve]"
+      - name: Test
+        run: pytest -q -m "not ocr"
+
+  frontend:
+    name: Web app (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build   # tsc -b (type check) + vite build
+      - run: npm test

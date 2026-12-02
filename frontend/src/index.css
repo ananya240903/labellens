@@ -452,6 +452,158 @@ footer {
   margin-top: 24px;
 }
 
+/* navigation ------------------------------------------------------------------ */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+}
+
+.nav-link {
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: var(--muted);
+}
+
+.nav-link[aria-current='page'] {
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.section-title {
+  margin-top: 16px;
+}
+
+/* history --------------------------------------------------------------------- */
+
+.history {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.history-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+
+.history-badges {
+  display: flex;
+  gap: 4px;
+}
+
+.mini-badge {
+  min-width: 28px;
+  text-align: center;
+  color: #fff;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.history-main {
+  display: grid;
+  min-width: 0; /* lets long names shrink instead of widening the page */
+}
+
+.link-button {
+  display: block;
+  width: 100%;
+  min-width: 0; /* a long name is cut with "…" instead of running under the buttons */
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.history-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-button:hover .history-name {
+  text-decoration: underline;
+}
+
+.history-actions {
+  grid-column: 1 / -1; /* phone: actions on their own row */
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+@media (min-width: 640px) {
+  .history-item {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .history-actions {
+    grid-column: auto;
+  }
+}
+
+.small-button {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+.rename-form,
+.inline-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.name-scan {
+  margin-top: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.name-scan label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

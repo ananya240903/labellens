@@ -11,6 +11,7 @@ import {
 import type { AnalyzeResponse } from '../types'
 import type { Shown } from '../useAnalysis'
 import { HighlightedList } from './HighlightedList'
+import { NameScan } from './NameScan'
 
 interface Props {
   shown: Shown
@@ -103,6 +104,7 @@ export function ResultView({ shown, onCorrect, busy }: Props) {
         <HighlightedList result={result} />
       </section>
 
+      {result.scan_id && <NameScan scanId={result.scan_id} />}
       {result.ocr && <Correction initial={result.ingredients_text} onCorrect={onCorrect} busy={busy} />}
       <Details result={result} />
     </article>

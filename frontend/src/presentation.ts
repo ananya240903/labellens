@@ -122,6 +122,17 @@ export function labelOrder(result: AnalyzeResponse): IngredientInfluence[] {
     .map(({ item }) => item)
 }
 
+/** "just now", "12 min ago", "today, 4:05 pm", "2 Dec 2026, 4:05 pm" (in the visitor's own locale). */
+export function formatWhen(iso: string, now = new Date()): string {
+  const when = new Date(iso)
+  const minutes = Math.round((now.getTime() - when.getTime()) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const time = when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  if (when.toDateString() === now.toDateString()) return `today, ${time}`
+  return when.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + `, ${time}`
+}
+
 /** Background colour for an ingredient: red pushed towards the verdict, blue
  * pulled away; stronger colour = more influence, relative to the strongest item. */
 export function influenceColour(value: number | null, strongest: number): string {
