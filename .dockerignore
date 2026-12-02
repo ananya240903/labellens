@@ -5,6 +5,7 @@
 !configs/
 !src/
 !app/
+!.streamlit/
 !models/encoder_aug/model.onnx
 !models/encoder_aug/tokenizer.json
 !models/encoder_aug/tokenizer_config.json

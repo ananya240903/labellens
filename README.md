@@ -256,6 +256,12 @@ photo**, which offers the phone camera. The **Take photo** tab needs `https://`
 | `POST /analyze` | `{"text": "..."}` | NOVA group, Nutri-Score grade, confidences, ingredients ranked by influence with notes |
 | `POST /scan` | multipart `image` | the same, plus OCR info; `status: could_not_read` and a reason when the photo fails the quality gate |
 
+Both endpoints first check that the text is a food ingredient list: enough of its
+items must contain a known ingredient or additive name from the Open Food Facts
+taxonomies (`src/labellens/api/food_check.py`). Otherwise a sharp photo of a
+slide or a document would get a confident-looking but meaningless verdict. The
+check is used in the app only; the evaluation results above do not include it.
+
 ### Zero-shot LLM baseline, label audit and report (M7)
 
 The LLM baseline runs an open-source model locally with [Ollama](https://ollama.com)

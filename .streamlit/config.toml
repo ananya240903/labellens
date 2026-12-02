@@ -1,0 +1,11 @@
+# Streamlit settings for the LabelLens UI (read from the folder Streamlit is started in).
+
+[client]
+# Hide Streamlit's developer menu and "Deploy" button: visitors only need the app.
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+primaryColor = "#c62828"

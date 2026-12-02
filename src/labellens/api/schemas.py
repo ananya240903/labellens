@@ -54,6 +54,8 @@ class AnalyzeResponse(BaseModel):
     ingredients: list[IngredientInfluence] = Field(default_factory=list,
                                                    description="most influential on the NOVA verdict first")
     ocr: OcrInfo | None = None
+    food_score: float | None = Field(None, description="share of list items containing a known food word "
+                                                       "(0..1); low = probably not an ingredient list")
     timings_ms: dict[str, float] = Field(default_factory=dict)
     disclaimer: str = DISCLAIMER
 

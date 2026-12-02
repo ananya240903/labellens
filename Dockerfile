@@ -39,6 +39,7 @@ COPY models/encoder_aug/model.onnx models/encoder_aug/tokenizer.json \
 COPY configs ./configs
 COPY src ./src
 COPY app ./app
+COPY .streamlit ./.streamlit
 
 # 4. Fetch the pinned OFF taxonomies (explanation notes) and the RapidOCR
 #    models at build time, so the container starts without network access.

@@ -30,6 +30,7 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
 API_PORT, UI_PORT = 8765, 8766  # unusual ports, so a server you already run is not disturbed
+MAX_WAIT_FRAMES = 6             # frames kept from the "Reading the label..." wait
 
 
 def wait_for(url: str, seconds: float = 120) -> None:
@@ -49,7 +50,7 @@ def start_servers() -> list[subprocess.Popen]:
     api = subprocess.Popen([sys.executable, "-m", "uvicorn", "labellens.api.main:app", "--port", str(API_PORT)], **quiet)
     ui = subprocess.Popen([sys.executable, "-m", "streamlit", "run", "app/streamlit_app.py",
                            "--server.port", str(UI_PORT), "--server.headless", "true",
-                           "--browser.gatherUsageStats", "false", "--client.toolbarMode", "minimal"], **quiet)
+                           "--browser.gatherUsageStats", "false"], **quiet)  # rest: .streamlit/config.toml
     wait_for(f"http://localhost:{API_PORT}/health")
     wait_for(f"http://localhost:{UI_PORT}")
     return [api, ui]
@@ -77,32 +78,41 @@ def record(image: Path, width: int, height: int) -> list[tuple[Image.Image, int]
         page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
         page.goto(f"http://localhost:{UI_PORT}", wait_until="networkidle")
         page.get_by_role("heading", name="LabelLens").wait_for(timeout=60_000)
-        # Straight to "Upload photo": the "Take photo" tab would only show the
-        # browser's camera-permission message in a headless browser.
+        # "Upload photo" is the first tab ("Take photo" would only show the
+        # browser's camera-permission message in a headless browser).
         page.get_by_role("tab", name="Upload photo").click()
         time.sleep(1.0)
         shot(page, 1800)                                    # the landing page
 
         page.locator('input[type="file"]').first.set_input_files(str(image))
-        verdict = page.get_by_role("heading", name="Ingredients")
+        verdict = page.get_by_role("heading", name="Why")
+        waiting_from = len(frames)
         deadline = time.time() + 60
-        while time.time() < deadline and not verdict.is_visible():
+        while time.time() < deadline and not verdict.count():
             shot(page, 300)                                  # upload + "Reading the label..."
             time.sleep(0.25)
-        if not verdict.is_visible():
+        if not verdict.count():
             raise SystemExit("No verdict after 60 s: the label may have been rejected; try a clearer image.")
-        time.sleep(0.8)
+        # The wait can be long (first scan after start-up); a few frames are
+        # enough to show it, the rest would only make the GIF long and large.
+        waiting = frames[waiting_from:]
+        if len(waiting) > MAX_WAIT_FRAMES:
+            keep = sorted({round(i * (len(waiting) - 1) / (MAX_WAIT_FRAMES - 1)) for i in range(MAX_WAIT_FRAMES)})
+            frames[waiting_from:] = [waiting[i] for i in keep]
+        time.sleep(1.5)                                      # the app scrolls to the result itself
 
-        # Scroll smoothly from the verdict down through the highlighted ingredients.
-        page.get_by_text("Processing level (NOVA)").scroll_into_view_if_needed()
-        page.mouse.wheel(0, -120)
-        time.sleep(0.4)
-        shot(page, 2600)                                     # the verdict
-        for _ in range(6):
-            page.mouse.wheel(0, 110)
+        page.mouse.move(width // 2, height // 2)
+        shot(page, 3000)                                     # the verdict
+        for _ in range(8):                                   # down through "Why" and the additives
+            page.mouse.wheel(0, 90)
             time.sleep(0.25)
             shot(page, 160)
-        page.mouse.move(5, 5)    # off the table, so its hover toolbar is not in the frame
+        shot(page, 3000)
+        for _ in range(5):                                   # on to the highlighted list
+            page.mouse.wheel(0, 90)
+            time.sleep(0.25)
+            shot(page, 160)
+        page.mouse.move(5, 5)    # off the page content, so no hover effects are in the frame
         time.sleep(0.3)
         shot(page, 3200)                                     # highlighted list + reasons table
         browser.close()
