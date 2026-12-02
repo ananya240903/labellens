@@ -3,11 +3,22 @@
 #   docker build -t labellens .
 #   docker run --rm -p 8501:8501 -p 8000:8000 labellens
 #
-# UI:  http://localhost:8501      API docs: http://localhost:8000/docs
+# Web app (React): http://localhost:8000     API docs: http://localhost:8000/docs
+# Streamlit UI:    http://localhost:8501
 #
 # Needs the exported model in models/encoder_aug/ (model.onnx, tokenizer.json,
 # train_config.json): see README, M3.
 
+# --- stage 1: build the React web app. Only its output (static files) goes
+# into the final image; Node.js and node_modules stay behind in this stage.
+FROM node:24-slim AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# --- stage 2: the Python service
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -40,6 +51,7 @@ COPY configs ./configs
 COPY src ./src
 COPY app ./app
 COPY .streamlit ./.streamlit
+COPY --from=web /web/dist ./frontend/dist
 
 # 4. Fetch the pinned OFF taxonomies (explanation notes) and the RapidOCR
 #    models at build time, so the container starts without network access.

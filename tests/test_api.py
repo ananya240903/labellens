@@ -128,6 +128,23 @@ def test_scan_applies_exif_rotation(client):
     assert seen["size"] == (20, 40)
 
 
+def test_serves_the_built_web_app_without_hiding_the_api(tmp_path, monkeypatch):
+    (tmp_path / "index.html").write_text("<!doctype html><title>LabelLens</title>", encoding="utf-8")
+    monkeypatch.setenv("LABELLENS_FRONTEND_DIR", str(tmp_path))
+    app = create_app(Analyzer(FakePredictor(), notes=None, engine="fake", scan_fn=fake_scan))
+    with TestClient(app) as c:
+        assert "<title>LabelLens</title>" in c.get("/").text
+        assert c.get("/health").json()["status"] == "ok"        # API routes still win
+        assert c.post("/analyze", json={"text": "sugar"}).status_code == 200
+
+
+def test_no_web_app_when_not_built(tmp_path, monkeypatch):
+    monkeypatch.setenv("LABELLENS_FRONTEND_DIR", str(tmp_path))  # empty: nothing built
+    app = create_app(Analyzer(FakePredictor(), notes=None, engine="fake", scan_fn=fake_scan))
+    with TestClient(app) as c:
+        assert c.get("/").status_code == 404
+
+
 @pytest.mark.ocr
 @pytest.mark.skipif(not (MODEL_DIR / "model.onnx").exists(), reason="trained model not present")
 def test_real_pipeline_on_fixture_photo():

@@ -231,11 +231,38 @@ verdict's log-odds is its influence.
 .\.venv\Scripts\python.exe -m labellens.eval.latency                # writes results/latency.json
 ```
 
-Or with Docker (CPU only; needs `models/encoder_aug/model.onnx` from M3):
+#### Web app (React + TypeScript, `frontend/`)
+
+The main UI is a React app built with Vite. During development, Vite's server
+forwards `/analyze`, `/scan` and `/health` to the API above, so there is one
+origin and no CORS setup. For production, `npm run build` writes static files
+to `frontend/dist/`, and the FastAPI server serves them at `/` next to the API.
+
+```powershell
+cd frontend
+npm install
+npm run dev      # http://localhost:5173, with the API running on port 8000
+npm test         # Vitest + React Testing Library
+npm run lint     # oxlint
+npm run build    # then open http://localhost:8000 (served by FastAPI)
+```
+
+| Part | What it does |
+|---|---|
+| `src/api.ts` | typed client for the API, with a timeout and readable error messages |
+| `src/useAnalysis.ts` | request state as a reducer (idle, loading, done, error); ignores answers to out-of-date requests; releases photo previews |
+| `src/image.ts` | shrinks phone photos to 2000 px before upload and applies their rotation |
+| `src/presentation.ts` | plain-language verdicts, reasons and additive list (same rules as the Streamlit UI) |
+| `src/components/` | examples, photo input (camera on phones, drag and drop on computers), text input, result view |
+
+The Streamlit UI in `app/` still works and is useful for quick experiments.
+
+Or with Docker (CPU only; needs `models/encoder_aug/model.onnx` from M3). The
+image builds the React app in a separate Node stage, so Node is not shipped:
 
 ```powershell
 docker build -t labellens .
-docker run --rm -p 8501:8501 -p 8000:8000 labellens
+docker run --rm -p 8000:8000 -p 8501:8501 labellens   # web app on 8000, Streamlit on 8501
 ```
 
 To re-record the demo GIF at the top of this README (drives the real app in the

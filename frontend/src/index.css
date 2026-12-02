@@ -1,0 +1,462 @@
+/* LabelLens styles. Plain CSS, mobile-first: the base rules are for a phone,
+   and @media (min-width) blocks add the wider layout. Colours are variables,
+   redefined for dark mode in one place. */
+
+:root {
+  --bg: #f7f6f3;
+  --card: #ffffff;
+  --text: #1f2328;
+  --muted: #5f6670;
+  --border: #e1ded8;
+  --accent: #c62828;
+  --accent-text: #ffffff;
+  --warning-bg: #fff4d6;
+  --warning-text: #6b4e00;
+  --error-bg: #fde7e7;
+  --error-text: #8a1c1c;
+  --radius: 12px;
+  --nova-1: #2e7d32;
+  --nova-2: #9e9d24;
+  --nova-3: #ef6c00;
+  --nova-4: #c62828;
+  --nutri-a: #038141;
+  --nutri-b: #85bb2f;
+  --nutri-c: #fecb02;
+  --nutri-d: #ee8100;
+  --nutri-e: #e63e11;
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a;
+    --card: #1e2125;
+    --text: #e8e6e3;
+    --muted: #a0a6ad;
+    --border: #33373d;
+    --warning-bg: #3a3014;
+    --warning-text: #f4d98b;
+    --error-bg: #3d1d1d;
+    --error-text: #f5b3b3;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+h1 {
+  font-size: 2.2rem;
+  margin: 0 0 4px;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 2px;
+}
+
+h3 {
+  margin: 28px 0 8px;
+}
+
+h4 {
+  margin: 20px 0 8px;
+  font-size: 0.95rem;
+}
+
+.lead {
+  margin-top: 0;
+  font-size: 1.05rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+button:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 600;
+}
+
+/* examples ------------------------------------------------------------------ */
+
+.examples p {
+  margin: 16px 0 6px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap; /* wraps onto two lines on a phone instead of stacking */
+  gap: 8px;
+}
+
+.chip {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.tag {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.9rem;
+}
+
+/* inputs -------------------------------------------------------------------- */
+
+.inputs {
+  margin-top: 16px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.tabs button {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 8px 12px;
+  color: var(--muted);
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.dropzone.dragging {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.dropzone .tip {
+  margin-bottom: 0;
+}
+
+.text-input {
+  display: grid;
+  gap: 8px;
+}
+
+.text-input label {
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  resize: vertical;
+}
+
+.text-input button,
+.correction button {
+  justify-self: start;
+}
+
+.warning-text {
+  color: var(--error-text);
+}
+
+/* result -------------------------------------------------------------------- */
+
+.result-area {
+  margin-top: 24px;
+  scroll-margin-top: 12px;
+}
+
+.result-area:focus {
+  outline: none;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+.error-box,
+.warning-box {
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.error-box {
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.warning-box {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.result {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.verdicts {
+  display: grid;
+  gap: 18px;
+}
+
+.verdict {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.verdict p {
+  margin: 4px 0;
+}
+
+.badge {
+  flex: none;
+  min-width: 64px;
+  text-align: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.3rem;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.nova-1 { background: var(--nova-1); }
+.nova-2 { background: var(--nova-2); }
+.nova-3 { background: var(--nova-3); }
+.nova-4 { background: var(--nova-4); }
+.nutri-a { background: var(--nutri-a); }
+.nutri-b { background: var(--nutri-b); }
+.nutri-c { background: var(--nutri-c); color: #222; }
+.nutri-d { background: var(--nutri-d); }
+.nutri-e { background: var(--nutri-e); }
+
+/* Phone: verdict first, photo under it. Wider screens: photo beside the verdict. */
+.photo {
+  margin: 18px 0 0;
+}
+
+.photo img {
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: var(--card);
+}
+
+@media (min-width: 640px) {
+  .verdict-with-photo {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .photo {
+    margin: 0;
+  }
+}
+
+.reasons {
+  padding-left: 20px;
+}
+
+.reasons li {
+  margin-bottom: 6px;
+}
+
+.ingredient-list {
+  line-height: 2.2;
+}
+
+.ingredient {
+  border-radius: 6px;
+  padding: 2px 4px;
+  cursor: pointer;
+  /* keep the rounded background on every line when a long ingredient wraps */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.ingredient:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.ingredient.selected {
+  outline: 2px solid var(--text);
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.swatch.red { background: rgba(198, 40, 40, 0.55); }
+.swatch.blue { background: rgba(21, 101, 192, 0.55); }
+
+.note-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.note-box p {
+  margin: 4px 0 0;
+}
+
+details {
+  margin-top: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.correction form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.table-scroll {
+  overflow-x: auto; /* the notes column is wide: scroll the table, not the page */
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.85rem;
+}
+
+th,
+td {
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.about {
+  margin-top: 32px;
+}
+
+footer {
+  margin-top: 24px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
