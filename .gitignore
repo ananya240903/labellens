@@ -26,3 +26,7 @@ results/*_smoke.json
 
 # Scored against unreviewed draft labels: not a result until the owner reviews them
 results/*_provisional.json
+
+# Personal interview notes (not part of the project)
+docs/LabelLens-revision-notes.html
+ESG-revision-notes.html
