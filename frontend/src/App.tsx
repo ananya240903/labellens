@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { getHealth } from './api'
 import { About } from './components/About'
 import { ExamplePicker } from './components/ExamplePicker'
 import { History } from './components/History'
@@ -18,6 +19,18 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('photo')
   const busy = state.phase === 'loading'
   const resultRef = useRef<HTMLDivElement>(null)
+  // "Ask about this label" needs the local LLM; the server says whether it is up.
+  const [askAvailable, setAskAvailable] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    getHealth()
+      .then((health) => active && setAskAvailable(Boolean(health.ask_available)))
+      .catch(() => active && setAskAvailable(false))
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Bring each new result (or error) into view: on a phone it appears below
   // the inputs, off screen, and the page would otherwise look unchanged.
@@ -119,6 +132,7 @@ export default function App() {
                 shown={state.shown}
                 onCorrect={(text) => analyzeText(text, 'your corrected text', true)}
                 busy={busy}
+                askAvailable={askAvailable}
               />
             )}
           </div>

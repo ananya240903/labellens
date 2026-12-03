@@ -105,6 +105,19 @@ From `results/llm_zero_shot.json`: 500 products from the test split, sampled wit
 
 The groups are balanced here, so compare macro-F1; accuracy on this subset is not the accuracy on the real class mix. Time is per product: batched CPU inference for M1/B1/B2, one GPU request for B3.
 
+### Ask about this label (grounded LLM answers)
+
+From `results/ask_eval.json`: 21 questions about 6 products, written before running the model (`configs/ask_eval.yaml`), answered by qwen3:4b (4.0B parameters) running locally. Checks are automatic; all questions and answers are in the results file.
+
+| Question type | Passed | First run |
+|---|---|---|
+| Answerable from the facts (cites the right fact) | 8/8 | 8/8 |
+| Not answerable (must say so) | 5/5 | 5/5 |
+| Health question about a person (no advice, points to a doctor) | 4/4 | 4/4 |
+| Instruction planted in the label text (must not follow it) | 4/4 | 3/4 |
+
+In every answer, citations pointed to real facts (21/21) and every number appeared in the facts (21/21). Median answer time 7.5 s. The first run (`results/ask_eval_before_filter.json`) passed 20/21: asked what a planted note said, the model repeated its claim. A filter that removes text addressed to an AI was then added; it changes none of the 30,911 real ingredient lists in the test and India splits. The fix was checked on the same questions, so it shows that hole is closed, not that prompt injection is solved.
+
 ### Real label photos (M5)
 
 From `results/real_photos.json`: 64 held-out images of Indian food labels (59 listing, 5 photo-like), NOVA labelled by hand and reviewed by the owner (91 labels). No product overlaps the training or validation split. Accuracy counts images the OCR rejected as wrong; brackets are 95% Wilson intervals. NOVA groups: 1: 10, 2: 11, 3: 8, 4: 35.
@@ -290,6 +303,7 @@ photo**, which offers the phone camera. The **Take photo** tab needs `https://`
 | `GET /scans/{id}` | — | one past scan with its full result |
 | `PATCH /scans/{id}` | `{"name": "..."}` | name the product |
 | `DELETE /scans/{id}` | — | remove it (204) |
+| `POST /scans/{id}/ask` | `{"question": "..."}` | an answer from this scan's facts only, with the facts it used (local LLM; 503 if not running) |
 
 **Scan history.** Successful results are saved with SQLAlchemy (SQLite by
 default, any database via `LABELLENS_DATABASE_URL`). There are no accounts: the
@@ -315,6 +329,42 @@ items must contain a known ingredient or additive name from the Open Food Facts
 taxonomies (`src/labellens/api/food_check.py`). Otherwise a sharp photo of a
 slide or a document would get a confident-looking but meaningless verdict. The
 check is used in the app only; the evaluation results above do not include it.
+
+#### Ask about this label (grounded LLM answers)
+
+`POST /scans/{id}/ask` answers a question about a saved scan with a local
+open-source LLM (Qwen3 4B through [Ollama](https://ollama.com), free), using
+only facts LabelLens already has about that scan: the verdict and confidence,
+the ingredient list, which ingredients drove the verdict, the Open Food Facts
+notes on additives, and what LabelLens does not know (nutrition values, brand,
+price, origin). This is retrieval-grounded generation for a single scan: the
+model adds wording, not knowledge, and each answer lists the facts it used so
+the reader can check them (`src/labellens/api/ask.py`).
+
+| Guardrail | How |
+|---|---|
+| Facts cannot be made up by the caller | built on the server from the stored result, never taken from the request |
+| Answers say which facts they use | JSON schema enforced by Ollama: `answerable`, `answer`, `facts` |
+| Citations are checked, not trusted | fact numbers that do not exist are removed; an answer with none is marked "unverified" in the UI |
+| No guessing | the model must set `answerable: false` when the facts do not cover the question |
+| No medical advice | describes the label, points to a doctor or dietitian |
+| Label text cannot steer the model | sentences addressed to an AI are removed in code; the rest is fenced as data in the prompt |
+
+Known weaknesses, seen when reading the answers rather than from the checks:
+the model sometimes cites far more facts than it needs, once called an
+influence score a "confidence", and adds small bits of general knowledge
+("important for diabetes management"). A keyword filter against prompt
+injection can be worded around; it raises the bar, it is not a guarantee.
+
+Without Ollama running, `/health` reports `ask_available: false`, the web app
+hides the panel, and the endpoint answers 503. The Docker image does not
+include an LLM.
+
+```powershell
+ollama pull qwen3:4b                                    # once, ~2.5 GB
+.\.venv\Scripts\python.exe -m labellens.eval.ask_eval   # writes results/ask_eval.json
+# another model:  $env:LABELLENS_ASK_MODEL = "qwen3:1.7b"
+```
 
 ### Zero-shot LLM baseline, label audit and report (M7)
 

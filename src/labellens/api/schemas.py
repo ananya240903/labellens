@@ -92,7 +92,32 @@ class RenameRequest(BaseModel):
     name: str | None = Field(None, max_length=120, description="product name; null or empty removes it")
 
 
+# --- ask about this label ----------------------------------------------------------
+
+
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=300, examples=["What is E322?"])
+
+
+class Citation(BaseModel):
+    id: int
+    kind: str
+    text: str
+
+
+class AskResponse(BaseModel):
+    question: str
+    answer: str
+    answerable: bool = Field(..., description="false when the facts LabelLens has cannot answer the question")
+    citations: list[Citation] = Field(..., description="the facts the answer is based on")
+    warnings: list[str] = Field(default_factory=list, description="e.g. 'unverified: the answer cites no facts'")
+    model: str
+    seconds: float
+    disclaimer: str = DISCLAIMER
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok"]
     model: str
     ocr_engine: str
+    ask_available: bool = Field(False, description="is the LLM for 'Ask about this label' reachable")

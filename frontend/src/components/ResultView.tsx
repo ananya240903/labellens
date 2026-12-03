@@ -10,6 +10,7 @@ import {
 } from '../presentation'
 import type { AnalyzeResponse } from '../types'
 import type { Shown } from '../useAnalysis'
+import { AskPanel } from './AskPanel'
 import { HighlightedList } from './HighlightedList'
 import { NameScan } from './NameScan'
 
@@ -18,9 +19,11 @@ interface Props {
   /** Re-analyse corrected text (keeps the photo on screen). */
   onCorrect: (text: string) => void
   busy: boolean
+  /** Is the LLM for "Ask about this label" running? */
+  askAvailable?: boolean
 }
 
-export function ResultView({ shown, onCorrect, busy }: Props) {
+export function ResultView({ shown, onCorrect, busy, askAvailable = false }: Props) {
   const { result, label, photoUrl } = shown
   if (result.status !== 'ok' || !result.nova || !result.nutriscore) {
     return <NotScored result={result} onCorrect={onCorrect} busy={busy} />
@@ -104,6 +107,7 @@ export function ResultView({ shown, onCorrect, busy }: Props) {
         <HighlightedList result={result} />
       </section>
 
+      {result.scan_id && askAvailable && <AskPanel scanId={result.scan_id} result={result} />}
       {result.scan_id && <NameScan scanId={result.scan_id} />}
       {result.ocr && <Correction initial={result.ingredients_text} onCorrect={onCorrect} busy={busy} />}
       <Details result={result} />

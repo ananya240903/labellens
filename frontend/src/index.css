@@ -604,6 +604,54 @@ input {
   font-size: 0.95rem;
 }
 
+/* ask about this label ---------------------------------------------------------- */
+
+.ask {
+  margin-top: 28px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.answers {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 12px;
+}
+
+.qa .q {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.qa .a {
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.qa .a.declined {
+  border-style: dashed;
+}
+
+.sources {
+  margin-top: 6px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.sources ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.ask-form {
+  margin-top: 12px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

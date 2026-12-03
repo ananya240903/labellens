@@ -2,7 +2,7 @@
 // and get either a typed result or an ApiError with a message fit to show.
 
 import { clientId } from './clientId'
-import type { AnalyzeResponse, ScanDetail, ScanPage, ScanSummary } from './types'
+import type { AnalyzeResponse, AskResponse, Health, ScanDetail, ScanPage, ScanSummary } from './types'
 
 const TIMEOUT_MS = 60_000 // a first scan after the server starts can take several seconds
 
@@ -87,4 +87,15 @@ export function renameScan(id: string, name: string | null): Promise<ScanSummary
 
 export function deleteScan(id: string): Promise<void> {
   return request(`/scans/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+// --- ask about this label -----------------------------------------------------------
+
+export function getHealth(): Promise<Health> {
+  return request('/health', {}, 10_000)
+}
+
+export function askAboutScan(id: string, question: string): Promise<AskResponse> {
+  // The local LLM can take tens of seconds when it has to load first.
+  return request(`/scans/${encodeURIComponent(id)}/ask`, { method: 'POST', ...json({ question }) }, 120_000)
 }

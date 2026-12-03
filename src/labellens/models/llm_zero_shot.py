@@ -106,15 +106,18 @@ class OllamaProvider:
         self.think = think
         self.timeout = timeout
 
-    def complete(self, system: str, user: str) -> str:
+    def complete(self, system: str, user: str, schema: dict | None = None, max_tokens: int | None = None) -> str:
+        """schema / max_tokens default to the zero-shot classifier's; the
+        "Ask about this label" feature (labellens.api.ask) passes its own."""
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "format": ANSWER_SCHEMA,
+            "format": schema or ANSWER_SCHEMA,
             "think": self.think,
             "stream": False,
             # Greedy decoding and a fixed seed: the same question gets the same answer.
-            "options": {"temperature": 0, "seed": 42, "num_predict": 64 if not self.think else 2048,
+            "options": {"temperature": 0, "seed": 42,
+                        "num_predict": max_tokens or (64 if not self.think else 2048),
                         "num_ctx": self.num_ctx},
         }
         request = urllib.request.Request(f"{self.host}/api/chat", data=json.dumps(body).encode("utf-8"),
@@ -123,6 +126,15 @@ class OllamaProvider:
             reply = json.loads(response.read())
         self.last_prompt_tokens = reply.get("prompt_eval_count")
         return reply["message"]["content"]
+
+    def available(self, timeout: float = 2) -> bool:
+        """Is the server up and the model downloaded? Quick, for health checks."""
+        try:
+            with urllib.request.urlopen(f"{self.host}/api/tags", timeout=timeout) as r:
+                names = {m.get("name") for m in json.loads(r.read()).get("models", [])}
+        except (urllib.error.URLError, OSError, ValueError):
+            return False
+        return self.model in names or f"{self.model}:latest" in names
 
     def describe(self) -> dict:
         info = {"provider": self.name, "model": self.model, "think": self.think, "num_ctx": self.num_ctx}

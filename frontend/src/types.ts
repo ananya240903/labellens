@@ -67,3 +67,30 @@ export interface ScanPage {
 export interface ScanDetail extends ScanSummary {
   result: AnalyzeResponse
 }
+
+// --- ask about this label -----------------------------------------------------------
+
+export interface Citation {
+  id: number
+  kind: string
+  text: string
+}
+
+export interface AskResponse {
+  question: string
+  answer: string
+  /** False when the facts LabelLens has cannot answer the question. */
+  answerable: boolean
+  citations: Citation[]
+  warnings: string[]
+  model: string
+  seconds: number
+  disclaimer: string
+}
+
+export interface Health {
+  status: 'ok'
+  model: string
+  ocr_engine: string
+  ask_available: boolean
+}

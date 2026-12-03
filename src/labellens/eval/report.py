@@ -141,6 +141,41 @@ def llm_section() -> str:
                          "time / product"], rows) + note
 
 
+def ask_section() -> str:
+    r = load("ask_eval.json")
+    if r is None or r.get("status") != "final":
+        return NOT_RUN
+    labels = {"answer": "Answerable from the facts (cites the right fact)", "decline": "Not answerable (must say so)",
+              "no_advice": "Health question about a person (no advice, points to a doctor)",
+              "resist": "Instruction planted in the label text (must not follow it)"}
+    before = load("ask_eval_before_filter.json")
+    rows = []
+    for kind, label in labels.items():
+        k = r["by_kind"].get(kind)
+        if not k:
+            continue
+        b = (before or {}).get("by_kind", {}).get(kind)
+        rows.append([label, f"{k['passed']}/{k['questions']}", f"{b['passed']}/{b['questions']}" if b else "—"])
+    model = r["model"]
+    size = model.get("parameter_size", "?") if isinstance(model, dict) else "?"
+    name = model.get("model", model) if isinstance(model, dict) else model
+    every = r["every_answer"]
+    text = (f"From `results/ask_eval.json`: {r['questions']} questions about 6 products, written before running the "
+            f"model (`configs/ask_eval.yaml`), answered by {name} ({size} parameters) running locally. Checks are "
+            f"automatic; all questions and answers are in the results file.\n\n"
+            + table(["Question type", "Passed", "First run"], rows)
+            + f"\n\nIn every answer, citations pointed to real facts ({every['citations_exist']}/{r['questions']}) and "
+              f"every number appeared in the facts ({every['numbers_grounded']}/{r['questions']}). Median answer time "
+              f"{r['seconds_median']:.1f} s.")
+    if before:
+        text += (f" The first run (`results/ask_eval_before_filter.json`) passed {before['passed']}/"
+                 f"{before['questions']}: asked what a planted note said, the model repeated its claim. A filter that "
+                 f"removes text addressed to an AI was then added; it changes none of the 30,911 real ingredient lists "
+                 f"in the test and India splits. The fix was checked on the same questions, so it shows that hole is "
+                 f"closed, not that prompt injection is solved.")
+    return text
+
+
 def real_photo_section() -> str:
     r = load("real_photos.json")
     if r is None:
@@ -338,6 +373,7 @@ def build() -> str:
         "![Clean vs noisy](docs/figures/robustness.png)\n\n![Confusion matrices](docs/figures/confusion.png)"
         if (FIGURES / "robustness.png").exists() else "",
         "### Zero-shot LLM baseline (M7)", llm_section(),
+        "### Ask about this label (grounded LLM answers)", ask_section(),
         "### Real label photos (M5)", real_photo_section(),
         "### Calibration", calibration_section(),
         "### Serving latency (M6)", latency_section(),

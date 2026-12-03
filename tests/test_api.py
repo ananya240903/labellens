@@ -44,7 +44,7 @@ def png_bytes(color) -> bytes:
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "model": "fake keyword model", "ocr_engine": "fake"}
+    assert r.json() == {"status": "ok", "model": "fake keyword model", "ocr_engine": "fake", "ask_available": False}
 
 
 def test_analyze_returns_verdict_and_ranked_ingredients(client):

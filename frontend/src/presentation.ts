@@ -122,6 +122,16 @@ export function labelOrder(result: AnalyzeResponse): IngredientInfluence[] {
     .map(({ item }) => item)
 }
 
+/** Starter questions for "Ask about this label", built from this result. */
+export function suggestedQuestions(result: AnalyzeResponse): string[] {
+  const questions: string[] = []
+  if (result.nova) questions.push(`Why is this NOVA ${result.nova.group}?`)
+  const additive = flaggedIngredients(result).find((f) => /^E\d/.test(f))
+  if (additive) questions.push(`What is ${additive.split(' ')[0]}?`)
+  questions.push('How much sugar does it have?', 'Is this okay to eat every day?')
+  return questions
+}
+
 /** "just now", "12 min ago", "today, 4:05 pm", "2 Dec 2026, 4:05 pm" (in the visitor's own locale). */
 export function formatWhen(iso: string, now = new Date()): string {
   const when = new Date(iso)

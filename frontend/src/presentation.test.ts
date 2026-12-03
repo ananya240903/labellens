@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { certainty, flaggedIngredients, influenceColour, labelOrder, plainNote, shorten, topReasons } from './presentation'
+import {
+  certainty,
+  flaggedIngredients,
+  influenceColour,
+  labelOrder,
+  plainNote,
+  shorten,
+  suggestedQuestions,
+  topReasons,
+} from './presentation'
 import { okResult } from './test/fixtures'
 
 describe('presentation helpers', () => {
@@ -30,6 +39,15 @@ describe('presentation helpers', () => {
       'palm oil',
       'colour (e102)]',
       'flavouring',
+    ])
+  })
+
+  it('suggests questions from the result', () => {
+    expect(suggestedQuestions(okResult())).toEqual([
+      'Why is this NOVA 4?',
+      'What is E102?',
+      'How much sugar does it have?',
+      'Is this okay to eat every day?',
     ])
   })
 

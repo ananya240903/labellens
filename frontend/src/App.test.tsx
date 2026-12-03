@@ -10,6 +10,7 @@ import type { AnalyzeResponse } from './types'
 function fakeBackend(answers: Partial<Record<'/analyze' | '/scan', AnalyzeResponse | Error>>) {
   const calls: string[] = []
   const fetchMock = vi.fn(async (path: string) => {
+    if (path === '/health') return jsonResponse({ status: 'ok', model: 'm', ocr_engine: 'o', ask_available: false })
     calls.push(path)
     if (path.startsWith('/examples/')) return new Response(new Blob(['photo'], { type: 'image/jpeg' }))
     const answer = answers[path as '/analyze' | '/scan']

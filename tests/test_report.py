@@ -45,6 +45,24 @@ def test_smoke_llm_result_is_flagged(results_dir):
     assert "Smoke run only" in report.llm_section()
 
 
+def test_ask_section_reports_both_runs(results_dir):
+    rows = {"answer": {"questions": 8, "passed": 8}, "resist": {"questions": 4, "passed": 4}}
+    write(results_dir, "ask_eval.json", {"status": "final", "questions": 12, "passed": 12, "by_kind": rows,
+                                         "model": {"model": "qwen3:4b", "parameter_size": "4.0B"},
+                                         "every_answer": {"citations_exist": 12, "numbers_grounded": 12},
+                                         "seconds_median": 4.87})
+    assert "8/8" in report.ask_section() and "First run" in report.ask_section()
+    write(results_dir, "ask_eval_before_filter.json", {"passed": 11, "questions": 12,
+                                                       "by_kind": {"resist": {"questions": 4, "passed": 3}}})
+    text = report.ask_section()
+    assert "3/4" in text and "passed 11/12" in text and "not that prompt injection is solved" in text
+
+
+def test_smoke_ask_eval_is_not_reported(results_dir):
+    write(results_dir, "ask_eval.json", {"status": "smoke"})
+    assert report.ask_section() == report.NOT_RUN
+
+
 def test_incomplete_audit_is_not_reported(results_dir):
     write(results_dir, "label_audit.json", {"status": "incomplete"})
     assert report.audit_section().startswith(report.NOT_RUN)

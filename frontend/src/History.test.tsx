@@ -28,6 +28,7 @@ function fakeHistory(count: number, options: { failDelete?: boolean } = {}) {
     'fetch',
     vi.fn(async (path: string, init: RequestInit = {}) => {
       const method = init.method ?? 'GET'
+      if (path === '/health') return jsonResponse({ status: 'ok', model: 'm', ocr_engine: 'o', ask_available: false })
       calls.push(`${method} ${path}`)
       const url = new URL(path, 'http://test')
       const id = url.pathname.split('/')[2]
