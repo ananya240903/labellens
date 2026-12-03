@@ -2,70 +2,132 @@
 
 [![CI](https://github.com/ananya240903/labellens/actions/workflows/ci.yml/badge.svg)](https://github.com/ananya240903/labellens/actions/workflows/ci.yml)
 
-Photograph the back of a food packet and get an estimate of how processed it is
-(NOVA group 1–4) and how nutritious it is (Nutri-Score A–E), with the ingredients
-that drove the verdict.
+**Photograph the ingredient list on a food packet. LabelLens tells you how
+processed the food is (NOVA group 1–4), estimates its Nutri-Score (A–E), shows
+which ingredients drove the verdict, and answers questions about the label.**
 
-![LabelLens demo: upload a label, get NOVA and Nutri-Score with the ingredients that drove them](docs/demo.gif)
+![LabelLens demo: a phone photo of a packet is read, classified as NOVA 4 with the ingredients that drove it, then a question is answered with the facts it used](docs/demo.gif)
 
-_The real app and real model output on a phone photo of a packet, recorded with
-`tools/make_demo_gif.py`. The OCR picks up some text from the packet's side panel
-("201301", "ner care"); the verdict holds anyway._
+_The real app on a phone photo of a packet, recorded with `tools/make_demo_gif.py`.
+Nothing is mocked: the OCR, model, explanation and LLM answer are real output.
+OCR also picked up some text from the packet's side panel ("201301", "ner care"),
+and the verdict holds anyway._
 
-> **Informational only.** LabelLens is a student project. It is not dietary or
-> medical advice.
+> **Informational only.** LabelLens is a student project, not dietary or medical advice.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the design and [HANDOFF.md](HANDOFF.md)
-for the build plan.
+## At a glance
 
-## The problem, and what the results do and do not show
+| | |
+|---|---|
+| **What it does** | Photo or pasted text → OCR → ingredient list → NOVA group and Nutri-Score, with the ingredients that pushed the model towards its verdict, and grounded answers to questions about the label |
+| **Main model** | DeBERTa-v3-small with two classification heads, fine-tuned on 221,269 Open Food Facts products, trained on OCR-like noisy text, served with ONNX Runtime on CPU (no PyTorch at serving time) |
+| **Key results** | NOVA macro-F1 **0.847** on 28,020 products from unseen brands (word TF-IDF 0.775, Open Food Facts' own rules on raw text 0.642); only a **3.1-point** drop on OCR-noised text (10.5 without noise training); **79.7%** NOVA accuracy from photo to verdict on 64 held-out Indian label images |
+| **LLM** | A local open-source model (Qwen3 4B via Ollama) answers questions using only facts from the scan, with checked citations; 21/21 on its evaluation, including planted prompt-injection text |
+| **Stack** | Python · PyTorch · Hugging Face · ONNX Runtime · RapidOCR · FastAPI · Pydantic · SQLAlchemy · React 19 · TypeScript · Vite · Vitest · Docker · GitHub Actions |
+| **Tests** | 281 Python tests and 43 front-end tests, run in CI on every push |
+
+## Why this is harder than it looks
 
 Open Food Facts (OFF) has hundreds of thousands of products with an ingredient
-list, a NOVA group and a Nutri-Score grade, but **neither label is assigned by a
-person**:
+list, a NOVA group and a Nutri-Score, but **neither label is assigned by a person**:
 
 - OFF computes **NOVA** with rules over its *parsed* ingredient taxonomy. A model
-  trained on those labels learns to imitate the rules, so a high score on OFF's
-  own test split mostly shows it re-learned them. What the rules cannot do is read
-  raw, noisy, unparsed text, such as OCR output from a phone photo, which is where
-  this project's claims are made: the drop from clean to OCR-noised text, and
-  accuracy on real label photos labelled by hand.
+  trained on those labels can simply re-learn the rules, so a high score on OFF's
+  own test split proves little. What the rules cannot do is read raw, noisy,
+  unparsed text, such as OCR output from a phone photo. That is where this
+  project makes its claims: robustness to OCR noise, and accuracy on real label
+  photos labelled by hand.
 - OFF computes **Nutri-Score** from the nutrition table. Predicting it from the
   ingredient list alone is a genuine prediction task, and a hard one.
 
-So the results lead with robustness to OCR noise and the real-photo test set,
-and the label-noise audit estimates how often OFF's NOVA labels are wrong.
+So the results lead with robustness and real photos, the test split is grouped
+by brand so the model never sees a test product's siblings, and a blind audit
+estimates how often OFF's NOVA labels are wrong.
+
+## Features
+
+- **Photo or text input.** Phone photos are resized and rotated in the browser, read with RapidOCR, and the ingredient section is cut out of everything else on the label.
+- **Refuses rather than guesses.** A quality gate asks for a retake when the OCR is unsure or finds too little text, and a food-text check rejects things that are not ingredient lists (a photo of a slide no longer gets "NOVA 1").
+- **Explained verdicts.** Each ingredient is removed in turn and the drop in the model's log-odds is its influence; additives and ultra-processing markers get plain-language notes from the Open Food Facts taxonomies.
+- **Ask about this label.** Questions are answered by a local LLM from that scan's facts only; each answer lists the facts it used, and the model says when it does not know.
+- **Scan history without accounts.** Results are saved per browser (anonymous id), with rename, delete and paging.
+- **Production basics.** Typed API with OpenAPI docs, per-client rate limiting, JSON request logs with request ids, a CPU-only Docker image, CI.
+
+## How it works
 
 ```mermaid
 flowchart LR
     A[Label photo] --> B[OCR: RapidOCR]
     B --> C[Ingredient-section extractor + quality gate]
-    T[Pasted text] --> C
-    C --> D[Normaliser]
+    T[Pasted text] --> D
+    C --> D[Food-text check + normaliser]
     D --> E[DeBERTa-v3-small, two heads, ONNX]
-    E --> F[NOVA 1-4]
-    E --> G[Nutri-Score A-E]
-    D --> H[Occlusion explainer]
-    E --> H
-    H --> I[Ranked ingredients + OFF taxonomy notes]
+    E --> F[NOVA 1-4 and Nutri-Score A-E]
+    E --> H[Occlusion explainer]
     F --> J[FastAPI]
-    G --> J
-    I --> J
-    J --> K[Streamlit UI]
+    H --> J
+    J --> K[React web app]
+    J --> S[(Scan history: SQLAlchemy)]
+    J --> L[Ask: local LLM, Ollama]
 ```
 
-## Status
+| Step | What happens | Code |
+|---|---|---|
+| Data | DuckDB reads 12 of 111 columns from the 6.4 GB OFF parquet; English lists are cleaned, de-duplicated and split 80/10/10 **by brand**; all India-sold products are held out | `src/labellens/data/` |
+| Training | Two-head DeBERTa-v3-small; half of the training strings get OCR-like noise each time they are seen; mixed precision and token-budget batches fit a 4 GB laptop GPU (2.2 h) | `src/labellens/models/encoder.py` |
+| Serving model | Exported to ONNX (parity check: identical predictions); runs with `onnxruntime` + `tokenizers` only | `src/labellens/models/onnx_predictor.py` |
+| OCR | Three engines behind one interface; RapidOCR chosen by measurement (as accurate as PaddleOCR, ~17× faster on CPU) | `src/labellens/ocr/` |
+| Explanation | Occlusion in log-odds, plus OFF taxonomy notes | `src/labellens/explain/occlusion.py` |
+| API | FastAPI app factory, Pydantic schemas, SQLAlchemy history, token-bucket rate limit, request logs | `src/labellens/api/` |
+| Web app | React + TypeScript (Vite), served by FastAPI at `/` | `frontend/` |
 
-| Milestone | State |
-|---|---|
-| M0 Schema check and skeleton | done — see `results/schema.json` |
-| M1 Dataset | done — see `results/dataset_card.json` |
-| M2 Baselines | done — see `results/baselines.json` |
-| M3 Main model | done — see `results/encoder_aug.json` (ablations: `encoder_noaug.json`, `encoder_nova_only.json`; `xlmr` not yet run) |
-| M4 OCR and extraction | done — `labellens scan photo.jpg` |
-| M5 Real-photo evaluation | done — see `results/real_photos.json` |
-| M6 Explanation, API, UI, Docker | done — `docker run` serves the app; see `results/latency.json` |
-| M7 Zero-shot LLM baseline and report | done — see `results/llm_zero_shot.json`, `results/label_audit.json` (drafted by Claude, reviewed by the owner); README results generated by `labellens.eval.report` |
+The full design and its reasoning are in [ARCHITECTURE.md](ARCHITECTURE.md); the
+build plan and milestones (M0–M7) are in [HANDOFF.md](HANDOFF.md).
+
+## Quick start
+
+The trained model (`models/encoder_aug/`, about 570 MB) is **not in git**:
+it is produced by the training step in [Reproducing the results](#reproducing-the-results).
+Everything else, including the test suite, works without it.
+
+### Run the tests (no model needed)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,serve]"
+.\.venv\Scripts\python.exe -m pytest -q -m "not ocr"
+
+cd frontend
+npm ci
+npm test
+```
+
+Requires Python 3.10+ (CI uses 3.13) and Node.js 24. Commands are for Windows
+PowerShell; on macOS or Linux use `.venv/bin/python` instead.
+
+### Run the app with Docker (needs the model)
+
+```powershell
+docker build -t labellens .
+docker run --rm -p 8000:8000 labellens
+```
+
+Open http://localhost:8000 for the web app and http://localhost:8000/docs for the
+API. The image is CPU-only and builds the React app in a separate Node stage.
+It does not include an LLM, so the "Ask" panel stays hidden.
+
+### Run the app locally (needs the model)
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[ocr,serve]"
+cd frontend; npm ci; npm run build; cd ..
+.\.venv\Scripts\uvicorn.exe labellens.api.main:app --host 0.0.0.0 --port 8000
+```
+
+- Web app: http://localhost:8000 · API docs: http://localhost:8000/docs
+- From a phone on the same Wi-Fi: `http://<your-laptop-ip>:8000`
+- For front-end work with instant reloads, run `npm run dev` in `frontend/` (http://localhost:5173); Vite forwards API calls to port 8000.
+- To enable **Ask about this label**, install [Ollama](https://ollama.com), run `ollama pull qwen3:4b` (about 2.5 GB, once) and keep Ollama running. The app detects it automatically.
 
 ## Results
 
@@ -164,234 +226,198 @@ From `results/latency.json`: full requests through the FastAPI app on a laptop C
 From `results/label_audit.json`: 100 rows were labelled (100 drafted by Claude and reviewed by the owner), covering 99 random training products without seeing Open Food Facts' NOVA label (1 marked unsure). The labels disagreed with OFF's on 4 (4.0%, 95% CI 1.6%–9.9%). A disagreement can be an error in either label, so this bounds the label noise rather than attributing it.
 <!-- report:end -->
 
-## Setup (Windows PowerShell)
+## API
+
+| Endpoint | Input | Output |
+|---|---|---|
+| `GET /health` | — | model and OCR engine names, and whether the LLM is available |
+| `POST /analyze` | `{"text": "..."}` | NOVA group, Nutri-Score, confidences, ingredients ranked by influence with notes |
+| `POST /scan` | multipart `image` | the same, plus OCR details; `status: could_not_read` with a reason when the photo fails the quality gate |
+| `GET /scans` | `?limit=&offset=` | this browser's scan history, newest first, with the total for paging |
+| `GET /scans/{id}` | — | one saved scan with its full result |
+| `PATCH /scans/{id}` | `{"name": "..."}` | rename it |
+| `DELETE /scans/{id}` | — | remove it (204) |
+| `POST /scans/{id}/ask` | `{"question": "..."}` | an answer from this scan's facts only, with the facts it used (503 if the LLM is not running) |
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m pytest -q
+Invoke-RestMethod http://localhost:8000/analyze -Method Post -ContentType "application/json" `
+    -Body '{"text": "sugar, palm oil, emulsifier (e322), flavouring"}'
 ```
 
-## Reproducing
+**Scan history.** Successful results are saved with SQLAlchemy (SQLite by default,
+any database via `LABELLENS_DATABASE_URL`). There are no accounts: the web app
+creates a random id once, keeps it in the browser and sends it as an `X-Client-Id`
+header, and every query filters by it. Another visitor's scan answers 404, not 403,
+so its existence cannot be confirmed. Photos are not stored, only the text read
+from them and the result.
+
+**Rate limiting.** `/analyze`, `/scan` and `/ask` are limited per client with a token
+bucket: a burst of 10, then 30 per minute (`LABELLENS_RATE_BURST`,
+`LABELLENS_RATE_PER_MINUTE`). Over the limit the API answers 429 with
+`Retry-After`. Buckets live in process memory, which suits one server process;
+several would need a shared store such as Redis.
+
+**Request logs.** One JSON line per request (request id, method, path, status,
+duration), with the id returned in an `X-Request-ID` header. Ingredient text and
+client ids are never logged.
+
+**Food-text check.** Before the model runs, enough list items must contain a
+known ingredient or additive name from the Open Food Facts taxonomies
+(`src/labellens/api/food_check.py`). The threshold was measured: it rejects 0.55%
+of real OFF lists and accepted none of 31 non-food texts. It runs in the app
+only; the evaluation results above do not include it.
+
+## Ask about this label (grounded LLM answers)
+
+`POST /scans/{id}/ask` answers a question about a saved scan with a local
+open-source LLM (Qwen3 4B through Ollama, free), using only facts LabelLens
+already has about that scan: the verdict and confidence, the ingredient list,
+which ingredients drove the verdict, the Open Food Facts notes on additives, and
+what LabelLens does not know (nutrition values, brand, price, origin). The model
+adds wording, not knowledge, and each answer lists the facts it used
+(`src/labellens/api/ask.py`).
+
+| Guardrail | How |
+|---|---|
+| Facts cannot be made up by the caller | built on the server from the stored result, never taken from the request |
+| Answers say which facts they use | JSON schema enforced by Ollama: `answerable`, `answer`, `facts` |
+| Citations are checked, not trusted | fact numbers that do not exist are removed; an answer with none is marked "unverified" |
+| No guessing | the model must set `answerable: false` when the facts do not cover the question |
+| No medical advice | describes the label, points to a doctor or dietitian |
+| Label text cannot steer the model | sentences addressed to an AI are removed in code; the rest is fenced as data in the prompt |
+
+Known weaknesses, seen when reading the answers rather than from the automatic
+checks: the model sometimes cites far more facts than it needs, once called an
+influence score a "confidence", and adds small bits of general knowledge. A
+keyword filter against prompt injection can be worded around; it raises the
+bar, it is not a guarantee.
+
+## Project structure
+
+```text
+src/labellens/
+  data/       fetch, schema check, cleaning and normalisation, brand-grouped split, OCR-noise augmentation
+  models/     baselines (B0, B1), OFF rules (B2), encoder training, ONNX export and predictor, zero-shot LLM (B3)
+  ocr/        OCR engines behind one interface, ingredient-section extractor and quality gate
+  explain/    occlusion explanations
+  api/        FastAPI app, schemas, service, history (SQLAlchemy), rate limit, logs, food check, Ask
+  eval/       evaluation scripts; report.py writes the Results section of this README
+frontend/     React + TypeScript web app (Vite, Vitest)
+app/          Streamlit UI (earlier interface, still works)
+configs/      data, training and Ask-evaluation settings
+results/      every number in this README, as JSON with the git commit and config that produced it
+tests/        pytest suite (fakes stand in for the model, OCR and LLM)
+tools/        demo GIF recorder
+docs/         demo GIF, figures, NOVA labelling guide
+```
+
+## Reproducing the results
+
+Every script accepts `--limit N` for a quick smoke run; smoke outputs go to
+separate `*_smoke` files and never overwrite real results.
+
+<details>
+<summary><b>Data, baselines and training (M0–M3)</b></summary>
 
 ```powershell
-# M1 step 1: cache the 12 needed columns locally, then filter.
-# Network-bound: about 45 minutes on a 25 Mbit/s connection. Runs once.
+# Cache the 12 needed columns locally, then filter (network-bound, ~45 min once)
 .\.venv\Scripts\python.exe -m labellens.data.fetch
-
-# M0: schema and row counts (reads the local cache from the step above)
-.\.venv\Scripts\python.exe -m labellens.data.schema
-
-# M1 steps 2-3: clean, then split (writes results/dataset_card.json)
+.\.venv\Scripts\python.exe -m labellens.data.schema      # schema and row counts
 .\.venv\Scripts\python.exe -m labellens.data.clean
-.\.venv\Scripts\python.exe -m labellens.data.split
+.\.venv\Scripts\python.exe -m labellens.data.split       # writes results/dataset_card.json
 
-# M2: baselines on clean / noised / India test sets (writes results/baselines.json)
-# b0 majority, b1 word TF-IDF, b1c character TF-IDF, b2 OFF rules on raw text
+# Baselines on clean / noised / India test sets (writes results/baselines.json)
 .\.venv\Scripts\python.exe -m labellens.eval.run_eval --models b0 b1 b1c b2
 
-# M3: main model. Needs a CUDA build of PyTorch first:
+# Main model: needs a CUDA build of PyTorch
 .\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu126
 .\.venv\Scripts\python.exe -m pip install -e ".[train]"
 .\.venv\Scripts\python.exe -m labellens.models.encoder --run aug --limit 200   # smoke test
 .\.venv\Scripts\python.exe -m labellens.models.encoder --run aug               # ~2.2 h on an RTX 3050 (4 GB)
-# other runs: noaug, nova_only, xlmr (see configs/train_deberta.yaml)
+# other runs: noaug, nova_only, xlmr (configs/train_deberta.yaml); add --resume after an interruption
 .\.venv\Scripts\python.exe -m labellens.models.export_onnx --checkpoint models/encoder_aug
+```
+</details>
 
-# M4: OCR. Default engine: RapidOCR (PaddleOCR models on ONNX Runtime, CPU).
+<details>
+<summary><b>OCR and real-photo evaluation (M4–M5)</b></summary>
+
+```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[ocr]"
-.\.venv\Scripts\labellens.exe scan path\to\photo.jpg                  # prints ingredients, or "Could not read label"
+.\.venv\Scripts\labellens.exe scan path\to\photo.jpg           # prints the ingredients, or "Could not read label"
 .\.venv\Scripts\labellens.exe scan path\to\photo.jpg --json
 
-# Optional comparison engines (PaddleOCR runtime, EasyOCR) for the M5 evaluation:
+# Optional comparison engines
 .\.venv\Scripts\python.exe -m pip install -e ".[ocr-compare]"
-.\.venv\Scripts\python.exe -m pip install torchvision --index-url https://download.pytorch.org/whl/cu126
-.\.venv\Scripts\python.exe -m pip install scikit-image ninja
-.\.venv\Scripts\python.exe -m pip install --no-deps easyocr
-.\.venv\Scripts\labellens.exe scan path\to\photo.jpg --engine easyocr
 ```
 
-To evaluate on your own label images (M5), put them under `photos/` with a
-`photos/labels.csv` (columns: file, usable, source, category, barcode,
-typed_ingredients, nova_draft, nova_reviewed_by_owner, nutriscore_off, notes) and run:
+Put label images under `photos/` with a `photos/labels.csv` (columns: file,
+usable, source, category, barcode, typed_ingredients, nova_draft,
+nova_reviewed_by_owner, nutriscore_off, notes), then:
 
 ```powershell
 .\.venv\Scripts\python.exe -m labellens.eval.real_photos --limit 5 --engines rapidocr   # smoke test
 .\.venv\Scripts\python.exe -m labellens.eval.real_photos                                # every installed engine
 ```
 
-The images are split by a hash of the file name: 35% are the tuning (dev) set
-used to adjust the ingredient-section extractor, 65% are the test set, which is
-never tuned on and is the only one reported. `--subset dev` scores the tuning set.
+Images are split by a hash of the file name: 35% are the tuning (dev) set used
+to adjust the extractor, 65% are the test set, which is never tuned on and is
+the only one reported. Products whose barcode is in the training or validation
+split are removed. Results go to `results/real_photos.json` only when every
+label has been reviewed; otherwise to `results/real_photos_provisional.json`,
+which must not be quoted. [docs/nova_guide.md](docs/nova_guide.md) explains how
+to assign NOVA by hand.
+</details>
 
-It removes products whose barcode is in the training or validation split, scans
-each image with each OCR engine, and scores the encoder, B1 and B2 on typed text
-and on OCR text. The output is `results/real_photos.json` only when every label
-has been reviewed (`nova_reviewed_by_owner = yes`); otherwise it is written to
-`results/real_photos_provisional.json`, which must not be quoted.
-[docs/nova_guide.md](docs/nova_guide.md) explains how to assign NOVA by hand.
-
-Tests that load a real OCR engine are slow; skip them with `pytest -m "not ocr"`.
-
-### Running the app (M6)
-
-The API serves the exported ONNX model (no PyTorch needed) and explains each
-verdict by occlusion: every ingredient is removed in turn and the drop in the
-verdict's log-odds is its influence.
+<details>
+<summary><b>Latency, LLM baseline, calibration, label audit, Ask evaluation (M6–M7)</b></summary>
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[ocr,serve]"
-.\.venv\Scripts\uvicorn.exe labellens.api.main:app --port 8000     # API; docs at http://localhost:8000/docs
-.\.venv\Scripts\streamlit.exe run app/streamlit_app.py             # UI at http://localhost:8501 (second terminal)
-.\.venv\Scripts\python.exe -m labellens.eval.latency                # writes results/latency.json
-```
+.\.venv\Scripts\python.exe -m labellens.eval.latency                    # results/latency.json
+.\.venv\Scripts\python.exe -m labellens.eval.calibration                # results/calibration_aug.json
 
-#### Web app (React + TypeScript, `frontend/`)
-
-The main UI is a React app built with Vite. During development, Vite's server
-forwards `/analyze`, `/scan` and `/health` to the API above, so there is one
-origin and no CORS setup. For production, `npm run build` writes static files
-to `frontend/dist/`, and the FastAPI server serves them at `/` next to the API.
-
-```powershell
-cd frontend
-npm install
-npm run dev      # http://localhost:5173, with the API running on port 8000
-npm test         # Vitest + React Testing Library
-npm run lint     # oxlint
-npm run build    # then open http://localhost:8000 (served by FastAPI)
-```
-
-| Part | What it does |
-|---|---|
-| `src/api.ts` | typed client for the API, with a timeout and readable error messages |
-| `src/useAnalysis.ts` | request state as a reducer (idle, loading, done, error); ignores answers to out-of-date requests; releases photo previews |
-| `src/clientId.ts` | the anonymous browser id for the scan history (works over plain http and with storage blocked) |
-| `src/components/History.tsx` | "Your scans": paging, open, rename, and delete that updates the list at once and restores it if the server refuses |
-| `src/image.ts` | shrinks phone photos to 2000 px before upload and applies their rotation |
-| `src/presentation.ts` | plain-language verdicts, reasons and additive list (same rules as the Streamlit UI) |
-| `src/components/` | examples, photo input (camera on phones, drag and drop on computers), text input, result view |
-
-The Streamlit UI in `app/` still works and is useful for quick experiments.
-
-Or with Docker (CPU only; needs `models/encoder_aug/model.onnx` from M3). The
-image builds the React app in a separate Node stage, so Node is not shipped:
-
-```powershell
-docker build -t labellens .
-docker run --rm -p 8000:8000 -p 8501:8501 labellens   # web app on 8000, Streamlit on 8501
-```
-
-To re-record the demo GIF at the top of this README (drives the real app in the
-installed Edge or Chrome; use a photo you took yourself):
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[demo]"
-.\.venv\Scripts\python.exe tools\make_demo_gif.py --image path\to\your_packet_photo.jpg
-```
-
-From a phone on the same Wi-Fi, open `http://<laptop-ip>:8501` and use **Upload
-photo**, which offers the phone camera. The **Take photo** tab needs `https://`
-(browsers only allow live camera access on secure pages or localhost).
-
-| Endpoint | Input | Output |
-|---|---|---|
-| `GET /health` | — | model and OCR engine names |
-| `POST /analyze` | `{"text": "..."}` | NOVA group, Nutri-Score grade, confidences, ingredients ranked by influence with notes |
-| `POST /scan` | multipart `image` | the same, plus OCR info; `status: could_not_read` and a reason when the photo fails the quality gate |
-| `GET /scans` | `?limit=&offset=` | this browser's scan history, newest first, with the total for paging |
-| `GET /scans/{id}` | — | one past scan with its full result |
-| `PATCH /scans/{id}` | `{"name": "..."}` | name the product |
-| `DELETE /scans/{id}` | — | remove it (204) |
-| `POST /scans/{id}/ask` | `{"question": "..."}` | an answer from this scan's facts only, with the facts it used (local LLM; 503 if not running) |
-
-**Scan history.** Successful results are saved with SQLAlchemy (SQLite by
-default, any database via `LABELLENS_DATABASE_URL`). There are no accounts: the
-web app makes a random id once, keeps it in the browser and sends it as an
-`X-Client-Id` header, and every query filters by it. Another visitor's scan
-answers 404, not 403, so its id cannot even be confirmed. Photos are not
-stored, only the text read from them and the result.
-
-**Rate limiting.** `/analyze` and `/scan` are limited per client with a token
-bucket (`src/labellens/api/ratelimit.py`): a burst of 10, then 30 per minute
-by default (`LABELLENS_RATE_BURST`, `LABELLENS_RATE_PER_MINUTE`). Over the
-limit the API answers 429 with a `Retry-After` header. The buckets live in
-the server's memory, which suits one server process; several processes would
-need a shared store such as Redis.
-
-**Request logs.** One JSON line per request (request id, method, path,
-status, duration), with the id returned in an `X-Request-ID` header so a
-user's error report can be matched to its log line. Ingredient text and
-client ids are never logged.
-
-Both analysis endpoints first check that the text is a food ingredient list: enough of its
-items must contain a known ingredient or additive name from the Open Food Facts
-taxonomies (`src/labellens/api/food_check.py`). Otherwise a sharp photo of a
-slide or a document would get a confident-looking but meaningless verdict. The
-check is used in the app only; the evaluation results above do not include it.
-
-#### Ask about this label (grounded LLM answers)
-
-`POST /scans/{id}/ask` answers a question about a saved scan with a local
-open-source LLM (Qwen3 4B through [Ollama](https://ollama.com), free), using
-only facts LabelLens already has about that scan: the verdict and confidence,
-the ingredient list, which ingredients drove the verdict, the Open Food Facts
-notes on additives, and what LabelLens does not know (nutrition values, brand,
-price, origin). This is retrieval-grounded generation for a single scan: the
-model adds wording, not knowledge, and each answer lists the facts it used so
-the reader can check them (`src/labellens/api/ask.py`).
-
-| Guardrail | How |
-|---|---|
-| Facts cannot be made up by the caller | built on the server from the stored result, never taken from the request |
-| Answers say which facts they use | JSON schema enforced by Ollama: `answerable`, `answer`, `facts` |
-| Citations are checked, not trusted | fact numbers that do not exist are removed; an answer with none is marked "unverified" in the UI |
-| No guessing | the model must set `answerable: false` when the facts do not cover the question |
-| No medical advice | describes the label, points to a doctor or dietitian |
-| Label text cannot steer the model | sentences addressed to an AI are removed in code; the rest is fenced as data in the prompt |
-
-Known weaknesses, seen when reading the answers rather than from the checks:
-the model sometimes cites far more facts than it needs, once called an
-influence score a "confidence", and adds small bits of general knowledge
-("important for diabetes management"). A keyword filter against prompt
-injection can be worded around; it raises the bar, it is not a guarantee.
-
-Without Ollama running, `/health` reports `ask_available: false`, the web app
-hides the panel, and the endpoint answers 503. The Docker image does not
-include an LLM.
-
-```powershell
-ollama pull qwen3:4b                                    # once, ~2.5 GB
-.\.venv\Scripts\python.exe -m labellens.eval.ask_eval   # writes results/ask_eval.json
-# another model:  $env:LABELLENS_ASK_MODEL = "qwen3:1.7b"
-```
-
-### Zero-shot LLM baseline, label audit and report (M7)
-
-The LLM baseline runs an open-source model locally with [Ollama](https://ollama.com)
-(free; no API key). The model and server come from environment variables, and
-every answer is cached under `data/llm_cache/`, so a re-run does not call the model again.
-
-```powershell
-ollama pull qwen3:4b                                                    # ~2.5 GB, once
-.\.venv\Scripts\python.exe -m labellens.models.llm_zero_shot --limit 20  # smoke test
-.\.venv\Scripts\python.exe -m labellens.models.llm_zero_shot             # writes results/llm_zero_shot.json
-# another model:  $env:LABELLENS_LLM_MODEL = "qwen3:1.7b"
-
-.\.venv\Scripts\python.exe -m labellens.eval.calibration                # writes results/calibration_aug.json
+ollama pull qwen3:4b
+.\.venv\Scripts\python.exe -m labellens.models.llm_zero_shot            # results/llm_zero_shot.json
+.\.venv\Scripts\python.exe -m labellens.eval.ask_eval                   # results/ask_eval.json
 
 # Label-noise audit: label data/audit/label_audit.csv by hand (blind: OFF's label is not shown)
 .\.venv\Scripts\python.exe -m labellens.eval.label_audit make
-.\.venv\Scripts\python.exe -m labellens.eval.label_audit score           # writes results/label_audit.json
-
-# Rebuild the Results section and docs/figures/ from results/*.json
-.\.venv\Scripts\python.exe -m pip install -e ".[report]"
-.\.venv\Scripts\python.exe -m labellens.eval.report
-.\.venv\Scripts\python.exe -m labellens.eval.report --check             # fails if README is stale
+.\.venv\Scripts\python.exe -m labellens.eval.label_audit score          # results/label_audit.json
 ```
 
-Every script accepts `--limit N` for a quick smoke run; smoke outputs go to
-separate `*_smoke` files and never overwrite real results.
+LLM answers are cached under `data/llm_cache/`, so a re-run does not call the
+model again. Set `LABELLENS_LLM_MODEL` or `LABELLENS_ASK_MODEL` to try another model.
+</details>
+
+The Results section above is generated from `results/*.json`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[report]"
+.\.venv\Scripts\python.exe -m labellens.eval.report            # rebuild the section and docs/figures/
+.\.venv\Scripts\python.exe -m labellens.eval.report --check    # fails if the README is out of date
+```
+
+## Development
+
+| Task | Command |
+|---|---|
+| Python tests | `.\.venv\Scripts\python.exe -m pytest -q` (add `-m "not ocr"` to skip slow OCR tests) |
+| Front-end tests, lint, build | `cd frontend; npm test; npm run lint; npm run build` |
+| Streamlit UI (quick experiments) | `.\.venv\Scripts\streamlit.exe run app/streamlit_app.py` (needs the API on port 8000) |
+| Re-record the demo GIF | `pip install -e ".[demo]"`, then `python tools\make_demo_gif.py --image path\to\your_photo.jpg` (drives the real app in Edge or Chrome; use a photo you took yourself) |
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the Python tests
+and the web app's lint, type check, tests and build on every push and pull
+request. The model, dataset and label photos are not in git, so tests that need
+them skip themselves there.
+
+## Limitations
+
+- NOVA labels in Open Food Facts are rule-derived and noisy (the audit found 4.0% disagreement, 95% CI 1.6–9.9%), so the clean test score flatters the model.
+- The real-photo test set is small (64 images) and only 5 are real photographs; most are product-listing images.
+- Nutri-Score from ingredients alone is rough: the official score uses the nutrition table, which LabelLens does not read.
+- English ingredient lists only; Hindi and regional scripts are not supported yet.
+- Long ingredient lists are slower to explain (the model runs once per ingredient).
 
 ## Data and attribution
 
